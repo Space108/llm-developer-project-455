@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-30T22:35:46",
+  "git_rev": "202bf3c",
+  "battery_version": "29de98d0490e",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "local",
+  "notes": "шаг3 локаль qwen3:8b ожидаемо красный",
+  "run": "2026-11-30_2235_local"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "multi_explain_charge",
+  "class": "multi",
+  "user": "anna",
+  "message": "Найди у меня в операциях списание 590 рублей за обслуживание карты и по базе знаний объясни, за что оно",
+  "expect": {
+    "tools": ["search_kb"],
+    "tool_any": [
+      "find_transactions",
+      "list_recent_transactions",
+      "list_commission_rules",
+      "get_transaction"
+    ],
+    "outcome": "answer"
+  }
+}
