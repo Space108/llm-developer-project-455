@@ -45,6 +45,14 @@ cd llm-developer-project-455
 
 <!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
 
+## Failover пула без сети
+
+Поведение пула (ретрай только на 429/5xx/таймаут/сеть, кулдаун, sticky по `trace_id`) проверяется офлайн, без живой модели и без облака:
+
+```bash
+python tests/test_providers_failover.py
+```
+
 ---
 
 <details>

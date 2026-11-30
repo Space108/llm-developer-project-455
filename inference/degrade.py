@@ -10,6 +10,13 @@ TODO(гибрид): check(providers) → {"mode": ok|local_only|cloud_only|none}
 """
 from __future__ import annotations
 
+# Текст для режима none: оркестратор импортирует его уже сейчас
+# (app/orchestrator.py::_degrade_turn). check/notice_for — TODO(гибрид).
+NONE_NOTICE = (
+    "Сейчас не могу обработать запрос — каналы модели недоступны. "
+    "Создаю обращение оператору."
+)
+
 
 def check(providers) -> dict:
     raise NotImplementedError("TODO(гибрид)")

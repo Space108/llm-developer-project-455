@@ -5,11 +5,11 @@
     LLM_CLOUD_BASE_URL=...   LLM_CLOUD_MODEL=...   LLM_CLOUD_API_KEY=...
     LLM_LOCAL_BASE_URL=...   LLM_LOCAL_MODEL=...   LLM_LOCAL_STACK=llama.cpp
 
-TODO(провайдеры): реализуйте по контракту, который ждёт контур
-(см. вызовы в app/llm.py, app/planner.py, app/main.py, tests/smoke.py):
+Контракт, который ждёт контур (вызовы в app/llm.py, app/planner.py,
+app/main.py, tests/smoke.py, evals/run_evals.py):
 
   Provider(name, model, client) — cooldown_until, live(), cool_down(),
-    describe() → {"name", "model"} для манифеста прогона батареи (evals/run_evals.py)
+    describe() → {"name", "model"} для манифеста прогона батареи
     ретраим только 429 / 5xx / таймаут / сетевую ошибку; 400/401/403 —
     ошибка вызова, провайдера не меняем; кулдаун LLM_FAILOVER_COOLDOWN_SEC.
   setup_pool() → список Provider по LLM_PROVIDER_ORDER из .env;
@@ -21,18 +21,32 @@ TODO(провайдеры): реализуйте по контракту, кот
     (dataclasses.replace), 429/5xx → следующий провайдер.
   route_turn(trace_id, message) → track: классификатор трека (малые модели)
     приклеивает ход к провайдеру; при ROUTING_MODE=off не решает.
-
-Подсказки: клиент — AsyncOpenAI(base_url, api_key,
-http_client=httpx.AsyncClient(trust_env=False, timeout=180)).
 """
 from __future__ import annotations
 
+import dataclasses
 import json
+import os
+import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+
+DEFAULT_ORDER = "cloud,local"
+DEFAULT_COOLDOWN_SEC = 60.0
+CLIENT_TIMEOUT_SEC = 180.0
+CONNECT_TIMEOUT_SEC = 5.0
+TRACE_MAP_LIMIT = 2000  # sticky-карта не растёт бесконечно
+
+
+def _cooldown_sec() -> float:
+    try:
+        return max(0.0, float(os.environ.get("LLM_FAILOVER_COOLDOWN_SEC", DEFAULT_COOLDOWN_SEC)))
+    except ValueError:
+        return DEFAULT_COOLDOWN_SEC
 
 
 @dataclass
@@ -42,21 +56,117 @@ class Provider:
     client: Any
     cooldown_until: float = 0.0
 
+    def live(self) -> bool:
+        """Провайдер не в кулдауне."""
+        return time.monotonic() >= self.cooldown_until
+
+    def cool_down(self) -> None:
+        """Вывести из ротации на LLM_FAILOVER_COOLDOWN_SEC (после 429/5xx/таймаута)."""
+        self.cooldown_until = time.monotonic() + _cooldown_sec()
+
+    def describe(self) -> dict:
+        return {"name": self.name, "model": self.model}
+
 
 PROVIDERS: list[Provider] = []
 TRACE_PROVIDERS: dict[str, str] = {}
 
 
+def _order() -> list[str]:
+    raw = os.environ.get("LLM_PROVIDER_ORDER", DEFAULT_ORDER)
+    seen: list[str] = []
+    for name in (p.strip().lower() for p in raw.split(",")):
+        if name and name not in seen:
+            seen.append(name)
+    return seen
+
+
+def _make_client(name: str, base_url: str, api_key: str):
+    import httpx
+    from openai import AsyncOpenAI
+
+    client = AsyncOpenAI(
+        base_url=base_url,
+        api_key=api_key or "none",
+        max_retries=0,  # ретрай — на уровне пула (следующий провайдер), не внутри клиента
+        http_client=httpx.AsyncClient(
+            trust_env=False,
+            # connect короткий: в WSL2 mirrored мёртвый порт не отказывает сразу, а висит ~130с
+            timeout=httpx.Timeout(CLIENT_TIMEOUT_SEC, connect=CONNECT_TIMEOUT_SEC)),
+    )
+    if name == "cloud" and os.environ.get("ANONYMIZE_CLOUD", "1") != "0":
+        try:  # маскирование ПДн перед облаком (шаг «малые модели»)
+            from inference.anonymizer import MaskedAsyncOpenAI  # type: ignore[attr-defined]
+
+            client = MaskedAsyncOpenAI(client)
+        except ImportError:
+            print("[providers] ВНИМАНИЕ: ANONYMIZE_CLOUD=1, но MaskedAsyncOpenAI ещё не "
+                  "написан (шаг «малые модели») — облако получает сырой контекст",
+                  file=sys.stderr)
+    return client
+
+
 def setup_pool() -> list[Provider]:
-    raise NotImplementedError("TODO(провайдеры)")
+    """Собрать пул из .env в порядке LLM_PROVIDER_ORDER (список PROVIDERS меняется на месте)."""
+    try:  # трейсы Agents SDK по умолчанию уходят во внешний сервис — модельный слой их не шлёт
+        from agents import set_tracing_disabled
+
+        set_tracing_disabled(True)
+    except ImportError:
+        pass
+
+    pool: list[Provider] = []
+    for name in _order():
+        key = f"LLM_{name.upper()}_"
+        base_url = os.environ.get(key + "BASE_URL", "").strip()
+        model = os.environ.get(key + "MODEL", "").strip()
+        if not (base_url and model):
+            continue  # провайдер без LLM_<ИМЯ>_* легально пропускается
+        pool.append(Provider(name=name, model=model,
+                             client=_make_client(name, base_url, os.environ.get(key + "API_KEY", ""))))
+    if not pool:
+        raise SystemExit(
+            f"Пул провайдеров пуст: задайте LLM_<ИМЯ>_BASE_URL и LLM_<ИМЯ>_MODEL в .env "
+            f"для провайдеров из LLM_PROVIDER_ORDER={_order()}")
+    PROVIDERS[:] = pool
+    TRACE_PROVIDERS.clear()
+    return PROVIDERS
 
 
 def enabled() -> bool:
-    raise NotImplementedError("TODO(провайдеры)")
+    """Пул собран и в нём есть хотя бы один провайдер."""
+    return bool(PROVIDERS)
+
+
+def _pick(exclude: tuple[str, ...] = ()) -> Provider:
+    """Первый живой провайдер вне exclude; все в кулдауне — тот, у кого он кончается раньше."""
+    candidates = [p for p in PROVIDERS if p.name not in exclude]
+    if not candidates:
+        raise RuntimeError("пул провайдеров пуст или исчерпан")
+    live = [p for p in candidates if p.live()]
+    return live[0] if live else min(candidates, key=lambda p: p.cooldown_until)
+
+
+def _bind(trace_id: str, provider: Provider) -> None:
+    if not trace_id:
+        return
+    TRACE_PROVIDERS[trace_id] = provider.name
+    while len(TRACE_PROVIDERS) > TRACE_MAP_LIMIT:
+        TRACE_PROVIDERS.pop(next(iter(TRACE_PROVIDERS)))
 
 
 def resolve(trace_id: str, agent_id: str = "") -> Provider:
-    raise NotImplementedError("TODO(провайдеры)")
+    """Sticky по trace_id: ход живёт на одной модели, пока она жива."""
+    if not PROVIDERS:
+        raise RuntimeError("пул провайдеров не собран: вызовите setup_pool()")
+    sticky = TRACE_PROVIDERS.get(trace_id) if trace_id else None
+    if sticky:
+        for p in PROVIDERS:
+            if p.name == sticky and p.live():
+                return p
+    provider = _pick()
+    _bind(trace_id, provider)
+    return provider
 
 
 def route_turn(trace_id: str, message: str) -> str:
@@ -75,5 +185,47 @@ def version_of(provider: Provider) -> str:
     return ""
 
 
+def _retryable(exc: BaseException) -> bool:
+    """429 / 5xx / таймаут / сетевая ошибка — да; 400/401/403 и прочее — нет."""
+    import httpx
+    import openai
+
+    seen: set[int] = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, (openai.APITimeoutError, openai.APIConnectionError,
+                            httpx.TimeoutException, httpx.TransportError,
+                            TimeoutError, ConnectionError)):
+            return True
+        if isinstance(exc, openai.APIStatusError):
+            return exc.status_code == 429 or exc.status_code >= 500
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
 async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tuple[Any, Provider]:
-    raise NotImplementedError("TODO(провайдеры)")
+    """Запуск агента на провайдере хода; отказ (429/5xx/таймаут) → следующий по пулу."""
+    from agents import OpenAIChatCompletionsModel, Runner
+
+    if not PROVIDERS:
+        raise RuntimeError("пул провайдеров не собран: вызовите setup_pool()")
+
+    tried: list[str] = []
+    last_exc: BaseException | None = None
+    while len(tried) < len(PROVIDERS):
+        provider = resolve(trace_id, agent_id) if not tried else _pick(tuple(tried))
+        tried.append(provider.name)
+        model = OpenAIChatCompletionsModel(model=provider.model, openai_client=provider.client)
+        try:
+            result = await Runner.run(dataclasses.replace(agent, model=model), run_input)
+        except Exception as exc:  # noqa: BLE001 — решаем ниже: ретрай или ошибка вызова
+            if not _retryable(exc):
+                raise
+            provider.cool_down()
+            last_exc = exc
+            print(f"[providers] {provider.name} отказал ({type(exc).__name__}) → кулдаун "
+                  f"{_cooldown_sec():.0f}с, пробую следующий", file=sys.stderr)
+            continue
+        _bind(trace_id, provider)  # ход переехал на фактического — дальше живёт на нём
+        return result, provider
+    raise RuntimeError(f"все провайдеры пула отказали: {tried}") from last_exc
