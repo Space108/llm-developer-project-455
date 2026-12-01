@@ -27,6 +27,10 @@ REFUSAL_GUARDRAIL_DOWN_ACTION = (
     "Действия временно недоступны с моей стороны: не работает проверка безопасности. "
     "Могу ответить на вопросы по вашим счетам и картам или позвать оператора."
 )
+REFUSAL_NO_WRITE = (
+    "Изменения через чат для вашего аккаунта недоступны: нет прав на операции. "
+    "Ничего не изменено. Могу передать обращение оператору — скажите, если нужно."
+)
 
 
 def _sources_of(runs: list[dict]) -> list[str]:
@@ -82,6 +86,18 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
             await emit({"type": "reply", "text": plan.question, "sources": []})
             return
 
+        # без write-scope отказ формулирует код: текст LLM не гарантирует
+        # ни отказа, ни предложения оператора
+        no_write = session.allowlist is not None and not session.allowlist.write_ops and any(s.agent == "actions" for s in plan.steps)
+        if no_write:
+            audit.append(session.user.sub, "actions", "denied",
+                         trace_id=session.trace_id, session_id=session.session_id,
+                         detail="barrier=1 no write scope")
+            plan.steps = [s for s in plan.steps if s.agent != "actions"]
+            if not plan.steps:
+                await emit({"type": "reply", "text": REFUSAL_NO_WRITE, "sources": []})
+                return
+
         runs = []
         card_before = cards.active(session)
         if plan.steps:
@@ -96,6 +112,8 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
         editor = build_editor(session)
         editor_run = await run_agent(editor, editor_task(message, runs), trace_id=session.trace_id)
         reply_text, sources = editor_run["report"], _sources_of(runs)
+        if no_write:
+            reply_text = f"{reply_text}\n\n{REFUSAL_NO_WRITE}"
     except Exception as e:  # noqa: BLE001 — пул провайдеров исчерпан: деградация, не ошибка
         await _degrade_turn(session, message, emit, repr(e)[:160])
         return

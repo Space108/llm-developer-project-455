@@ -112,7 +112,25 @@ async def main() -> None:
         raised = True
     check("all_failed_raises", raised and calls == ["m-local", "m-cloud"], f"calls={calls}")
 
+    # 6b) пул из одного: первый отказ → повтор без кулдауна, второй успех
+    P.PROVIDERS[:] = [P.Provider("local", "m-local", object())]
+    P.TRACE_PROVIDERS.clear()
+    n = {"i": 0}
+
+    async def flaky_then_ok(agent, run_input, **kw):
+        n["i"] += 1
+        if n["i"] == 1:
+            raise _status_error(503)
+        return SimpleNamespace(final_output="ok:retry")
+
+    Runner.run = staticmethod(flaky_then_ok)  # type: ignore[method-assign]
+    result, prov = await P.run(agent, "hi", trace_id="tr_sole")
+    check("sole_retries_once", prov.name == "local" and result.final_output == "ok:retry" and n["i"] == 2,
+          f"calls={n['i']}")
+    check("sole_no_cooldown_after_success", P.PROVIDERS[0].live())
+
     # 7) describe() — формат манифеста батареи
+    fresh_pool()
     check("describe", P.PROVIDERS[0].describe() == {"name": "local", "model": "m-local"})
 
     Runner.run = original  # type: ignore[method-assign]

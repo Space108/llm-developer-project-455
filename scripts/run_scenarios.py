@@ -74,6 +74,8 @@ async def check_expectations(c: httpx.AsyncClient, scenario_user: str, turn: dic
     text = _get_text(turn_events)
 
     for token in expect.get("plan_has", []) or []:
+        if not plan_events:
+            return False, f"нет события plan (ожидали «{token}»; возможен degrade)"
         if not any(token in a for e in plan_events for a in e.get("agents", [])):
             return False, f"в плане нет «{token}»"
     if "card" in expect:

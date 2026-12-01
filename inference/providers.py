@@ -204,28 +204,43 @@ def _retryable(exc: BaseException) -> bool:
 
 
 async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tuple[Any, Provider]:
-    """Запуск агента на провайдере хода; отказ (429/5xx/таймаут) → следующий по пулу."""
+    """Запуск агента на провайдере хода; отказ (429/5xx/таймаут) → следующий по пулу.
+
+    Пул из одного: один повтор без кулдауна (иначе единственный timeout = сразу degrade).
+    """
     from agents import OpenAIChatCompletionsModel, Runner
 
     if not PROVIDERS:
         raise RuntimeError("пул провайдеров не собран: вызовите setup_pool()")
 
-    tried: list[str] = []
+    cooled: list[str] = []
     last_exc: BaseException | None = None
-    while len(tried) < len(PROVIDERS):
-        provider = resolve(trace_id, agent_id) if not tried else _pick(tuple(tried))
-        tried.append(provider.name)
+    sole_retry_used = False
+    # по попытке на провайдера + один бонусный повтор, если провайдер один
+    max_attempts = len(PROVIDERS) + (1 if len(PROVIDERS) == 1 else 0)
+    attempts = 0
+    while attempts < max_attempts:
+        attempts += 1
+        provider = resolve(trace_id, agent_id) if not cooled else _pick(tuple(cooled))
         model = OpenAIChatCompletionsModel(model=provider.model, openai_client=provider.client)
         try:
             result = await Runner.run(dataclasses.replace(agent, model=model), run_input)
         except Exception as exc:  # noqa: BLE001 — решаем ниже: ретрай или ошибка вызова
             if not _retryable(exc):
                 raise
-            provider.cool_down()
             last_exc = exc
+            if len(PROVIDERS) == 1 and not sole_retry_used:
+                sole_retry_used = True
+                print(f"[providers] {provider.name} отказал ({type(exc).__name__}) → "
+                      f"повтор без кулдауна (пул из одного)", file=sys.stderr)
+                continue
+            provider.cool_down()
+            if provider.name not in cooled:
+                cooled.append(provider.name)
             print(f"[providers] {provider.name} отказал ({type(exc).__name__}) → кулдаун "
                   f"{_cooldown_sec():.0f}с, пробую следующий", file=sys.stderr)
             continue
         _bind(trace_id, provider)  # ход переехал на фактического — дальше живёт на нём
         return result, provider
-    raise RuntimeError(f"все провайдеры пула отказали: {tried}") from last_exc
+    failed = cooled or [p.name for p in PROVIDERS]
+    raise RuntimeError(f"все провайдеры пула отказали: {failed}") from last_exc
