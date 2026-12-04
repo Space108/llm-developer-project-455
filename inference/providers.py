@@ -40,6 +40,14 @@ DEFAULT_COOLDOWN_SEC = 60.0
 CLIENT_TIMEOUT_SEC = 180.0
 CONNECT_TIMEOUT_SEC = 5.0
 TRACE_MAP_LIMIT = 2000  # sticky-карта не растёт бесконечно
+TRACE_TRACKS: dict[str, str] = {}  # sticky-трек router по trace_id
+# трек → предпочитаемый провайдер (complex → облако, остальное → локаль)
+TRACK_PROVIDER = {
+    "simple_read": "local",
+    "kb": "local",
+    "action": "local",
+    "complex": "cloud",
+}
 
 
 def _cooldown_sec() -> float:
@@ -169,8 +177,54 @@ def resolve(trace_id: str, agent_id: str = "") -> Provider:
     return provider
 
 
+def _classify_prompt_sync(message: str) -> str:
+    """Синхронный мост к async classify_with_model (оркестратор зовёт route_turn sync)."""
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+
+    from inference.router import classify_with_model
+
+    async def _run() -> str:
+        return await classify_with_model(message)
+
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(_run())
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, _run()).result(timeout=CLIENT_TIMEOUT_SEC)
+
+
 def route_turn(trace_id: str, message: str) -> str:
-    raise NotImplementedError("TODO(малые модели): подключается к inference.router")
+    """Классифицирует трек и приклеивает ход к провайдеру; ROUTING_MODE=off — не решает."""
+    mode = os.environ.get("ROUTING_MODE", "off").strip().lower()
+    if mode not in ("rule", "prompt"):
+        return ""
+
+    from inference.router import classify
+
+    if trace_id and trace_id in TRACE_TRACKS:
+        track = TRACE_TRACKS[trace_id]
+    elif mode == "prompt":
+        try:
+            track = _classify_prompt_sync(message)
+        except Exception:  # noqa: BLE001 — routing не роняет ход
+            track = classify(message)
+    else:
+        track = classify(message)
+
+    if trace_id:
+        TRACE_TRACKS[trace_id] = track
+        while len(TRACE_TRACKS) > TRACE_MAP_LIMIT:
+            TRACE_TRACKS.pop(next(iter(TRACE_TRACKS)))
+
+    preferred = TRACK_PROVIDER.get(track, "local")
+    if PROVIDERS:
+        for p in PROVIDERS:
+            if p.name == preferred and p.live():
+                _bind(trace_id, p)
+                break
+    return track
 
 
 def version_of(provider: Provider) -> str:
