@@ -80,6 +80,22 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001 — сервер недоступен тоже результат
             check("server_serves_model", False, repr(e)[:80])
 
+        # 2b. Ollama хранит веса блобом sha256-<digest>: сверяем то, что реально отвечает
+        if os.environ.get("LLM_LOCAL_STACK", "").lower() == "ollama":
+            served = ollama_blob_digest(base_url, os.environ.get("LLM_LOCAL_MODEL", ""))
+            check("served_blob_sha256", served == model.get("sha256"),
+                  f"{os.environ.get('LLM_LOCAL_MODEL', '')} → {served[:16] or '(нет FROM)'}…")
+
+    # 2c. параметры инференса версии == текущий .env
+    recorded = release.get("inference")
+    if recorded:
+        from scripts.release import inference_drift, inference_params
+
+        drift = inference_drift(recorded, inference_params())
+        check("inference_params", not drift, "; ".join(drift) or "совпадают с версией")
+    else:
+        print(f"[note] у {current} нет записи inference — выпущена до фиксации параметров")
+
     # 3. поведение: smoke-батарея
     if not args.skip_battery:
         from evals.smoke_battery import main_async as battery_main
@@ -103,6 +119,20 @@ def main() -> None:
         raise SystemExit(1)
     print(f"check_version: выпущено {current} = крутится {current}")
     raise SystemExit(0)
+
+
+def ollama_blob_digest(base_url: str, model: str) -> str:
+    """sha256 GGUF-блоба, из которого Ollama обслуживает модель (FROM …sha256-<hex>)."""
+    root = base_url.removesuffix("/v1")
+    try:
+        with httpx.Client(trust_env=False, timeout=10) as client:
+            modelfile = client.post(f"{root}/api/show", json={"model": model}).json().get("modelfile", "")
+    except Exception:  # noqa: BLE001 — недоступная Ollama = пустой digest = FAIL
+        return ""
+    for line in modelfile.splitlines():
+        if line.startswith("FROM") and "sha256-" in line:
+            return line.rsplit("sha256-", 1)[-1].strip()
+    return ""
 
 
 def asyncio_run_battery() -> int:

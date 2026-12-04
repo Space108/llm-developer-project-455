@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import config  # noqa: E402,F401  — загружает .env, как у бэкенда
+from core import config  # noqa: E402  — загружает .env, как у бэкенда
 VERSIONS_FILE = ROOT / "versions.json"
 RUNS_LAST = ROOT / "runs" / "last"
 
@@ -110,6 +110,31 @@ def local_run_problem() -> str:
             "прогон локальной модели — LLM_PROVIDER_ORDER=local,cloud в .env, перезапуск api, make eval")
 
 
+def inference_params() -> dict:
+    """Параметры инференса из .env, которые входят в версию наравне с весами."""
+    order = [p.strip() for p in os.environ.get("LLM_PROVIDER_ORDER", "").split(",") if p.strip()]
+    return {
+        "temperature": config.LLM_TEMPERATURE,
+        "reasoning_effort": config.LLM_REASONING_EFFORT,
+        "provider_order": order,
+        "routing_mode": os.environ.get("ROUTING_MODE", "off"),
+        "local_stack": os.environ.get("LLM_LOCAL_STACK", ""),
+    }
+
+
+def inference_drift(recorded: dict, current: dict) -> list[str]:
+    """Расхождения текущего .env с параметрами версии; порядок пула сверяется по голове."""
+    drift = []
+    for key, want in recorded.items():
+        have = current.get(key)
+        if key == "provider_order":
+            want, have = (want or [""])[0], (have or [""])[0]
+            key = "provider_order[0]"
+        if have != want:
+            drift.append(f"{key}: {have!r} ≠ {want!r}")
+    return drift
+
+
 def sha256_of(path: Path) -> str:
     """TODO(выпуск): sha256 файла в hex, чтение кусками, GGUF весит гигабайты."""
     h = hashlib.sha256()
@@ -152,6 +177,7 @@ def main() -> None:
         "run": run,
         "status": args.status,
         "notes": args.notes,
+        "inference": inference_params(),
     }
 
     if args.local:
