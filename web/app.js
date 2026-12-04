@@ -35,13 +35,15 @@ function addMsg(cls, text, extra) {
 function addCard(pendingId, card) {
   const div = document.createElement('div');
   div.className = 'card';
+  // клиенту — только человеческие строки view; action/ttl_sec служебные (есть в SSE, в таблице не нужны)
+  const skip = new Set(['action', 'ttl_sec', 'pending_id', 'rows']);
   const rows = Object.entries(card.rows || card)
-    .filter(([k, v]) => typeof v !== 'object')
+    .filter(([k, v]) => typeof v !== 'object' && !skip.has(k))
     .map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('');
   div.innerHTML = `
     <h4>Требуется подтверждение</h4>
     <table>${rows}</table>
-    <div class="ttl">истекает через ${esc(card.ttl_sec || 120)} с · действие: ${esc(card.action || '')}</div>
+    <div class="ttl">истекает через ${esc(card.ttl_sec || 120)} с</div>
     <div class="btns">
       <button class="yes">Подтверждаю</button>
       <button>Отменить</button>
