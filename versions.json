@@ -1,6 +1,13 @@
 {
-  "current": "v0.1",
-  "models": {},
+  "current": "v0.2",
+  "models": {
+    "bank-qwen3:ft2": {
+      "file": "bank-qwen3-8b-ft2-q4_k_m.gguf",
+      "sha256": "2a1378473eeed5a75a7fb525755c088c6ae553c1d05b29970db5e47d6fe91103",
+      "bytes": 5027784256,
+      "path": "models/bank-qwen3-8b-ft2-q4_k_m.gguf"
+    }
+  },
   "releases": {
     "v0.1": {
       "date": "2026-12-04T22:47:03",
@@ -12,6 +19,26 @@
       "provider": {
         "name": "cloud",
         "model": "gemini-3-flash-preview"
+      }
+    },
+    "v0.2": {
+      "date": "2026-12-04T22:49:08",
+      "git_rev": "f3ba5fd",
+      "run": "runs/2026-12-04_2249_local-ft2-v02",
+      "status": "candidate",
+      "notes": "bank-qwen3:ft2 LoRA Q4_K_M",
+      "model": "bank-qwen3:ft2",
+      "launch": {
+        "cmd": "llama-server",
+        "args": [
+          "--threads",
+          "8"
+        ],
+        "note": "args — флаги стека сверх базовых из scripts/launch_local.py (--launch-args)"
+      },
+      "provider": {
+        "name": "local",
+        "model": "bank-qwen3:ft2"
       }
     }
   },
