@@ -150,7 +150,52 @@ def _temperature() -> float:
         return 0.1
 
 
+async def reset_ollama_runner() -> bool:
+    """Самолечение: выгрузить модель из Ollama (keep_alive=0) — раннер стартует чистым.
+
+    Нужно при залипшем раннере (Ollama 0.40.x: «empty grammar stack» на json_schema
+    после нештатного завершения запроса — дальше 500 на всё, пока раннер не сброшен).
+    Только стек ollama; выключается LLM_OLLAMA_SELFHEAL=0. True — сброс отправлен.
+    """
+    import sys
+
+    import httpx
+
+    if os.environ.get("LLM_OLLAMA_SELFHEAL", "1") == "0":
+        return False
+    try:
+        base_url, _, stack = _client_config()
+    except RuntimeError:
+        return False
+    model = os.environ.get("LLM_LOCAL_MODEL", "").strip()
+    if stack != "ollama" or not model:
+        return False
+    root = base_url.rstrip("/")
+    if root.endswith("/v1"):
+        root = root[:-3]
+    try:
+        async with httpx.AsyncClient(trust_env=False, timeout=30) as client:
+            r = await client.post(f"{root}/api/generate", json={"model": model, "keep_alive": 0})
+        ok = r.status_code == 200
+    except Exception:  # noqa: BLE001 — самолечение не должно ронять ход
+        ok = False
+    print(f"[guided] сброс раннера Ollama ({model}): {'ok' if ok else 'не удался'}", file=sys.stderr)
+    return ok
+
+
 async def guided_chat(messages: list[dict], schema: dict) -> dict:
+    """guided-вызов с самолечением: 5xx локального Ollama → сброс раннера и один повтор."""
+    from openai import APIStatusError
+
+    try:
+        return await _guided_chat_once(messages, schema)
+    except APIStatusError as exc:
+        if exc.status_code < 500 or not await reset_ollama_runner():
+            raise
+    return await _guided_chat_once(messages, schema)
+
+
+async def _guided_chat_once(messages: list[dict], schema: dict) -> dict:
     """Один вызов локального провайдера → dict по schema.
 
     Путь 1: response_format json_schema. 400 (стек не понял schema) или

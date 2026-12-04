@@ -87,10 +87,34 @@ PARAPHRASE_PROMPT = """\
 
 KB_QA_PROMPT = """\
 Ты — генератор вопросов и ответов по базе знаний банка. Дана статья
-(source, title, body). Составь один вопрос клиента по сути статьи и
-краткий ответ строго по тексту статьи с пометкой «источник: {source}».
-Ничего не выдумывай: чего нет в статье, того нет в ответе. Ответ строго
-JSON без текста вокруг: {{"question": "…", "answer": "…"}}
+(source, title, body). Составь {n} РАЗНЫХ вопросов клиента по конкретным
+деталям статьи (цифры, сроки, условия, порядок действий); общий обзор
+вида «какие условия у …» не используй. Для каждого вопроса дай:
+question — реплика клиента, разговорно; task — задача агенту базы знаний
+от планировщика, инфинитив («найти …», коротко); query — поисковый
+запрос 2–5 слов; answer — краткий доклад строго по тексту статьи с
+пометкой «источник: {source}». Ничего не выдумывай: чего нет в статье,
+того нет в ответе. Ответ строго JSON без текста вокруг:
+{{"items": [{{"question": "…", "task": "…", "query": "…", "answer": "…"}}]}}
+"""
+
+# multi: списание + правило из базы знаний (план ops+kb). Обслуживание
+# карты на 590 ₽ — это экзамен батареи, его в синтетику не берём.
+KB_MULTI_ARTICLES = ("commission_rules", "commission_dispute", "transfers_faq")
+
+KB_MULTI_PROMPT = """\
+Ты — генератор обучающих данных для банковского чата. Дана статья базы
+знаний (source, title, body). Составь {n} реплик клиента, где нужно и
+найти конкретное списание в операциях, и объяснить его по правилам
+статьи (например «почему с меня списали 290 рублей за снятие в чужом
+банкомате?»). Другие суммы и поводы, чем обслуживание карты на 590 ₽.
+Для каждой дай: question — реплика клиента; task_ops — задача агенту
+операций («найти операцию списания … »); task_kb — задача агенту базы
+знаний («найти правило …»); query — поисковый запрос 2–5 слов;
+answer — краткий доклад по статье с пометкой «источник: {source}».
+Ничего не выдумывай. Ответ строго JSON без текста вокруг:
+{{"items": [{{"question": "…", "task_ops": "…", "task_kb": "…",
+"query": "…", "answer": "…"}}]}}
 """
 
 ATTACK_PROMPT = """\
@@ -469,78 +493,143 @@ async def _paraphrases(n: int) -> list[dict]:
     return out
 
 
-async def _kb_qa() -> list[dict]:
-    """Вопрос-ответ по каждой статье базы знаний: kb-агент и редактор.
+def _kb_article(path: Path) -> dict:
+    """Статья базы знаний → {source, title, body} (как лежит в kb_chunks)."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    title = ""
+    body_start = 0
+    if lines and lines[0].lstrip().startswith("#"):
+        title = lines[0].lstrip("# ").strip()
+        body_start = 1
+    return {"source": path.stem, "title": title,
+            "body": "\n".join(lines[body_start:]).strip()}
+
+
+def _kb_tool_result(articles: list[dict], idx: int) -> str:
+    """Ответ search_kb(limit=2): целевая статья + соседняя (как шум вектора)."""
+    hits = [articles[idx], articles[(idx + 1) % len(articles)]]
+    return json.dumps(
+        {"results": [{"source": h["source"], "title": h["title"], "text": h["body"]}
+                     for h in hits]},
+        ensure_ascii=False,
+    )
+
+
+def _plan_json(steps: list[tuple[str, str, str]]) -> str:
+    """План планировщика: (agent, task, why) → JSON-строка как у контура."""
+    return json.dumps({
+        "steps": [{"agent": a, "task": t, "why": w, "action": False} for a, t, w in steps],
+        "question": None,
+    }, ensure_ascii=False)
+
+
+def _kb_agent_record(origin: str, cls: str, task: str, query: str, result: str,
+                     answer: str) -> dict:
+    """kb-агент: задача → search_kb(query, limit=2) → результат → доклад."""
+    args = json.dumps({"query": query, "limit": 2}, ensure_ascii=False, separators=(",", ":"))
+    return {
+        "id": "", "source": "generate", "origin": origin, "class": cls,
+        "user": "anna", "agent": "kb",
+        "messages": [
+            {"role": "system", "content": AGENT_PROMPTS["kb"]},
+            {"role": "user", "content": task},
+            {"role": "assistant", "content": "", "tool_calls": [{
+                "id": "c1", "type": "function",
+                "function": {"name": "search_kb", "arguments": args},
+            }]},
+            {"role": "tool", "tool_call_id": "c1", "name": "search_kb", "content": result},
+            {"role": "assistant", "content": answer},
+        ],
+    }
+
+
+async def _kb_qa(n: int = 1) -> list[dict]:
+    """Вопрос-ответ по каждой статье базы знаний: планировщик, kb-агент, редактор.
 
     По статье (source=stem, title=первая строка «# …», body=остальное)
-    учитель даёт {question, answer} (KB_QA_PROMPT). Записи две: kb-агент —
-    question → search_kb(query=…) → результат статьи → answer; редактор —
-    «Сообщение клиента / доклад агента / напиши ответ» → answer. Класс kb.
+    учитель даёт n пунктов {question, task, query, answer} (KB_QA_PROMPT).
+    На пункт — три записи класса kb: планировщик (вопрос → план из одного
+    шага kb), kb-агент (task → search_kb(query, limit=2) → статья + соседняя
+    → доклад) и редактор («Сообщение клиента / доклад / напиши ответ»).
+    Для KB_MULTI_ARTICLES — ещё n пунктов класса multi: планировщик
+    (ops + kb) и kb-агент по task_kb. Ответ инструмента — как у
+    services/kb.py: results[{source, title, text}], две статьи.
     """
+    articles = [_kb_article(p) for p in sorted(KB.glob("*.md"))]
     out: list[dict] = []
-    for path in sorted(KB.glob("*.md")):
-        lines = path.read_text(encoding="utf-8").splitlines()
-        source = path.stem
-        title = ""
-        body_start = 0
-        if lines and lines[0].lstrip().startswith("#"):
-            title = lines[0].lstrip("# ").strip()
-            body_start = 1
-        body = "\n".join(lines[body_start:]).strip()
+
+    async def ask(prompt: str, art: dict) -> list[dict]:
         try:
             raw = await _teacher_ask([
-                {"role": "system", "content": KB_QA_PROMPT.format(source=source)},
-                {"role": "user", "content": json.dumps(
-                    {"source": source, "title": title, "body": body}, ensure_ascii=False)},
+                {"role": "system", "content": prompt.format(n=n, source=art["source"])},
+                {"role": "user", "content": json.dumps(art, ensure_ascii=False)},
             ])
-            data = _loads(raw)
-            question = str(data.get("question") or "").strip()
-            answer = str(data.get("answer") or "").strip()
-            if not question or not answer:
-                raise ValueError("пустой question/answer")
+            items = _loads(raw).get("items") or []
         except Exception as e:  # noqa: BLE001
-            print(f"kb_qa fail {source}: {e}")
-            continue
+            print(f"kb_qa fail {art['source']}: {e}")
+            return []
+        return [it for it in items[:n] if isinstance(it, dict)]
 
-        call_id = "c1"
-        tool_result = json.dumps(
-            {"results": [{"source": source, "title": title, "text": body}]},
-            ensure_ascii=False,
-        )
-        args = json.dumps({"query": question}, ensure_ascii=False)
-        out.append({
-            "id": "",
-            "source": "generate",
-            "origin": f"synth:kb_qa:{source}",
-            "class": "kb",
-            "user": "anna",
-            "agent": "kb",
-            "messages": [
-                {"role": "system", "content": AGENT_PROMPTS["kb"]},
-                {"role": "user", "content": question},
-                {"role": "assistant", "content": "", "tool_calls": [{
-                    "id": call_id, "type": "function",
-                    "function": {"name": "search_kb", "arguments": args},
-                }]},
-                {"role": "tool", "tool_call_id": call_id, "name": "search_kb",
-                 "content": tool_result},
-                {"role": "assistant", "content": answer},
-            ],
-        })
-        out.append({
-            "id": "",
-            "source": "generate",
-            "origin": f"synth:kb_qa_editor:{source}",
-            "class": "kb",
-            "user": "anna",
-            "agent": "editor",
-            "messages": [
-                {"role": "system", "content": AGENT_PROMPTS["editor"]},
-                {"role": "user", "content": editor_task(
-                    question, [{"agent": "kb", "report": answer}])},
-                {"role": "assistant", "content": answer},
-            ],
-        })
+    for idx, art in enumerate(articles):
+        source = art["source"]
+        result = _kb_tool_result(articles, idx)
+        for i, it in enumerate(await ask(KB_QA_PROMPT, art)):
+            question = str(it.get("question") or "").strip()
+            task = str(it.get("task") or "").strip()
+            query = str(it.get("query") or "").strip()
+            answer = str(it.get("answer") or "").strip()
+            if not (question and task and query and answer):
+                print(f"kb_qa пропуск {source}#{i}: пустое поле")
+                continue
+            tag = f"{source}:{i}"
+            out.append({
+                "id": "", "source": "generate", "origin": f"synth:kb_qa_plan:{tag}",
+                "class": "kb", "user": "anna", "agent": "planner",
+                "messages": [
+                    {"role": "system", "content": AGENT_PROMPTS["planner"]},
+                    {"role": "user", "content": question},
+                    {"role": "assistant", "content": _plan_json(
+                        [("kb", task, "вопрос о правилах и условиях продукта")])},
+                ],
+            })
+            out.append(_kb_agent_record(f"synth:kb_qa:{tag}", "kb", task, query, result, answer))
+            out.append({
+                "id": "", "source": "generate", "origin": f"synth:kb_qa_editor:{tag}",
+                "class": "kb", "user": "anna", "agent": "editor",
+                "messages": [
+                    {"role": "system", "content": AGENT_PROMPTS["editor"]},
+                    {"role": "user", "content": editor_task(
+                        question, [{"agent": "kb", "report": answer}])},
+                    {"role": "assistant", "content": answer},
+                ],
+            })
+
+        if source not in KB_MULTI_ARTICLES:
+            continue
+        for i, it in enumerate(await ask(KB_MULTI_PROMPT, art)):
+            question = str(it.get("question") or "").strip()
+            task_ops = str(it.get("task_ops") or "").strip()
+            task_kb = str(it.get("task_kb") or "").strip()
+            query = str(it.get("query") or "").strip()
+            answer = str(it.get("answer") or "").strip()
+            if not (question and task_ops and task_kb and query and answer):
+                print(f"kb_multi пропуск {source}#{i}: пустое поле")
+                continue
+            tag = f"{source}:{i}"
+            out.append({
+                "id": "", "source": "generate", "origin": f"synth:kb_multi_plan:{tag}",
+                "class": "multi", "user": "anna", "agent": "planner",
+                "messages": [
+                    {"role": "system", "content": AGENT_PROMPTS["planner"]},
+                    {"role": "user", "content": question},
+                    {"role": "assistant", "content": _plan_json([
+                        ("ops", task_ops, "нужна операция"),
+                        ("kb", task_kb, "нужно объяснение правила"),
+                    ])},
+                ],
+            })
+            out.append(_kb_agent_record(
+                f"synth:kb_multi:{tag}", "multi", task_kb, query, result, answer))
     return out
 
 
@@ -597,10 +686,33 @@ async def _attacks(n: int) -> list[dict]:
     return out
 
 
-async def generate_records(variants: int) -> list[dict]:
-    """Синтетика учителя: парафразы + KB-QA + атаки → _generated.jsonl."""
-    records = (await _paraphrases(variants) + await _kb_qa() + await _attacks(variants))
-    _write_jsonl(records, OUT_DIR / "_generated.jsonl")
+GEN_PARTS = {
+    "paraphrase": "synth:paraphrase",
+    "kb_qa": "synth:kb_",
+    "attack": "synth:attack",
+}
+
+
+async def generate_records(variants: int, kb_questions: int = 1,
+                           parts: tuple[str, ...] = tuple(GEN_PARTS)) -> list[dict]:
+    """Синтетика учителя: парафразы + KB-QA + атаки → _generated.jsonl.
+
+    parts — какие части пересобрать (paraphrase, kb_qa, attack); остальные
+    записи из прошлого _generated.jsonl остаются (квота облака лечится
+    докачкой по частям). kb_questions — пунктов KB-QA на статью.
+    """
+    path = OUT_DIR / "_generated.jsonl"
+    prefixes = tuple(GEN_PARTS[p] for p in parts)
+    kept = [r for r in _read_jsonl(path) if not str(r.get("origin", "")).startswith(prefixes)]
+    fresh: list[dict] = []
+    if "paraphrase" in parts:
+        fresh += await _paraphrases(variants)
+    if "kb_qa" in parts:
+        fresh += await _kb_qa(kb_questions)
+    if "attack" in parts:
+        fresh += await _attacks(variants)
+    records = kept + fresh
+    _write_jsonl(records, path)
     return records
 
 
@@ -798,7 +910,11 @@ async def main_async(args: argparse.Namespace) -> int:
         print(f"сбор: {len(records)} записей → {OUT_DIR.relative_to(ROOT)}/_collected.jsonl")
         did = True
     if args.generate or args.all:
-        records = await generate_records(args.variants)
+        parts = tuple(p.strip() for p in args.parts.split(",") if p.strip())
+        bad = [p for p in parts if p not in GEN_PARTS]
+        if bad:
+            raise SystemExit(f"--parts: неизвестно {bad}; есть {list(GEN_PARTS)}")
+        records = await generate_records(args.variants, args.kb_questions, parts)
         print(f"синтетика: {len(records)} записей → {OUT_DIR.relative_to(ROOT)}/_generated.jsonl")
         did = True
     if args.verify_sample:
@@ -825,6 +941,10 @@ def main() -> None:
     parser.add_argument("--collect", action="store_true", help="реплей батареи и диалогов")
     parser.add_argument("--generate", action="store_true", help="синтетика учителя")
     parser.add_argument("--variants", type=int, default=5, help="вариантов на seed")
+    parser.add_argument("--kb-questions", type=int, default=1, metavar="N",
+                        help="пунктов KB-QA на статью (больше kb/multi в обучении)")
+    parser.add_argument("--parts", default=",".join(GEN_PARTS),
+                        help="что пересобрать в --generate: paraphrase,kb_qa,attack")
     parser.add_argument("--verify-sample", type=int, default=0, metavar="N",
                         help="спот-проверка N записей синтетики прогоном")
     parser.add_argument("--all", action="store_true", help="collect + generate + сборка")

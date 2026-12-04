@@ -12,6 +12,7 @@
 // BACKEND задаёт /config.js стенда из BACKEND_PORT в .env.
 
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const log = $('log');
 let sessionId = null;
 let busy = false;
@@ -91,6 +92,12 @@ async function send(text) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: sessionId, message: text }),
     });
+    if (!r.ok) {
+      let detail = r.statusText;
+      try { detail = (await r.json()).detail || detail; } catch (_) { /* тело не JSON */ }
+      addMsg('sys', `ошибка: ${detail}`);
+      return;
+    }
     const reader = r.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -114,9 +121,10 @@ async function send(text) {
 }
 
 function handleEvent(ev) {
-  if (ev.type === 'plan') addMsg('sys', `план: ${ev.agents.join(' → ')}`);
+  // клиент видит только ответ: план и id источников — внутренняя кухня (событие plan/sources остаётся в потоке для eval/оператора)
+  if (ev.type === 'plan') return;
   else if (ev.type === 'card') addCard(ev.pending_id, ev.card);
-  else if (ev.type === 'reply') addMsg('bot', ev.text, ev.sources ? `источники: ${ev.sources.join(', ')}` : null);
+  else if (ev.type === 'reply') addMsg('bot', ev.text);
   else if (ev.type === 'error') addMsg('sys', `ошибка хода: ${ev.detail}`);
 }
 
