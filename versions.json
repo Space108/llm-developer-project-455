@@ -1,5 +1,5 @@
 {
-  "current": "v0.1",
+  "current": "v0.2",
   "models": {
     "bank-qwen3:ft2": {
       "file": "bank-qwen3-8b-ft2-q4_k_m.gguf",
@@ -48,6 +48,12 @@
       "date": "2026-12-04T22:51:27",
       "from": "v0.2",
       "to": "v0.1"
+    },
+    {
+      "date": "2026-12-04T22:57:35",
+      "from": "v0.1",
+      "to": "v0.2",
+      "note": "restore after rollback demo; cloud verify blocked by Gemini verbosity 400"
     }
   ]
 }
