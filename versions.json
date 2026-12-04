@@ -1,5 +1,5 @@
 {
-  "current": "v0.2",
+  "current": "v0.3",
   "models": {
     "bank-qwen3:ft2": {
       "file": "bank-qwen3-8b-ft2-q4_k_m.gguf",
@@ -27,6 +27,36 @@
       "run": "runs/2026-12-04_2249_local-ft2-v02",
       "status": "candidate",
       "notes": "bank-qwen3:ft2 LoRA Q4_K_M",
+      "model": "bank-qwen3:ft2",
+      "launch": {
+        "cmd": "llama-server",
+        "args": [
+          "--threads",
+          "8"
+        ],
+        "note": "args — флаги стека сверх базовых из scripts/launch_local.py (--launch-args)"
+      },
+      "provider": {
+        "name": "local",
+        "model": "bank-qwen3:ft2"
+      }
+    },
+    "v0.3": {
+      "date": "2026-12-04T23:13:50",
+      "git_rev": "1bb97c3",
+      "run": "runs/2026-12-04_2313_local-ft2-v03",
+      "status": "candidate",
+      "notes": "bank-qwen3:ft2 + inference params",
+      "inference": {
+        "temperature": 0.1,
+        "reasoning_effort": "none",
+        "provider_order": [
+          "local",
+          "cloud"
+        ],
+        "routing_mode": "off",
+        "local_stack": "ollama"
+      },
       "model": "bank-qwen3:ft2",
       "launch": {
         "cmd": "llama-server",
