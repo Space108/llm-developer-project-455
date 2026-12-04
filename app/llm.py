@@ -31,7 +31,13 @@ def build_agent(name: str, instructions: str, tools: list | None = None, output_
         tools=list(tools or []),
         output_type=schema,
         model=config.MODEL_NAME,
-        model_settings=ModelSettings(temperature=config.LLM_TEMPERATURE),
+        model_settings=ModelSettings(
+            temperature=config.LLM_TEMPERATURE,
+            extra_args=(
+                {"reasoning_effort": config.LLM_REASONING_EFFORT}
+                if config.LLM_REASONING_EFFORT else None
+            ),
+        ),
     )
 
 

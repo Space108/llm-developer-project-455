@@ -203,6 +203,24 @@ def _retryable(exc: BaseException) -> bool:
     return False
 
 
+def _healable(exc: BaseException) -> bool:
+    """Сбой, который лечит сброс раннера Ollama: 5xx / сеть / пустой-битый ответ модели."""
+    try:
+        from agents.exceptions import ModelBehaviorError
+    except ImportError:  # pragma: no cover
+        ModelBehaviorError = ()  # type: ignore[assignment]
+    if _retryable(exc):
+        return True
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        if ModelBehaviorError and isinstance(cur, ModelBehaviorError):
+            return True
+        cur = cur.__cause__ or cur.__context__
+    return False
+
+
 async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tuple[Any, Provider]:
     """Запуск агента на провайдере хода; отказ (429/5xx/таймаут) → следующий по пулу.
 
@@ -216,6 +234,7 @@ async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tu
     cooled: list[str] = []
     last_exc: BaseException | None = None
     sole_retry_used = False
+    healed = False
     # по попытке на провайдера + один бонусный повтор, если провайдер один
     max_attempts = len(PROVIDERS) + (1 if len(PROVIDERS) == 1 else 0)
     attempts = 0
@@ -226,6 +245,13 @@ async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tu
         try:
             result = await Runner.run(dataclasses.replace(agent, model=model), run_input)
         except Exception as exc:  # noqa: BLE001 — решаем ниже: ретрай или ошибка вызова
+            if provider.name == "local" and not healed and _healable(exc):
+                from inference.guided import reset_ollama_runner
+
+                healed = True  # один сброс раннера на вызов; потом обычный путь
+                if await reset_ollama_runner():
+                    attempts -= 1
+                    continue
             if not _retryable(exc):
                 raise
             last_exc = exc

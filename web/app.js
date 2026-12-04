@@ -12,6 +12,7 @@
 // BACKEND задаёт /config.js стенда из BACKEND_PORT в .env.
 
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const log = $('log');
 let sessionId = null;
 let busy = false;
@@ -34,13 +35,15 @@ function addMsg(cls, text, extra) {
 function addCard(pendingId, card) {
   const div = document.createElement('div');
   div.className = 'card';
+  // клиенту — только человеческие строки view; action/ttl_sec служебные (есть в SSE, в таблице не нужны)
+  const skip = new Set(['action', 'ttl_sec', 'pending_id', 'rows']);
   const rows = Object.entries(card.rows || card)
-    .filter(([k, v]) => typeof v !== 'object')
+    .filter(([k, v]) => typeof v !== 'object' && !skip.has(k))
     .map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('');
   div.innerHTML = `
     <h4>Требуется подтверждение</h4>
     <table>${rows}</table>
-    <div class="ttl">истекает через ${esc(card.ttl_sec || 120)} с · действие: ${esc(card.action || '')}</div>
+    <div class="ttl">истекает через ${esc(card.ttl_sec || 120)} с</div>
     <div class="btns">
       <button class="yes">Подтверждаю</button>
       <button>Отменить</button>
@@ -91,6 +94,12 @@ async function send(text) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: sessionId, message: text }),
     });
+    if (!r.ok) {
+      let detail = r.statusText;
+      try { detail = (await r.json()).detail || detail; } catch (_) { /* тело не JSON */ }
+      addMsg('sys', `ошибка: ${detail}`);
+      return;
+    }
     const reader = r.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -114,9 +123,10 @@ async function send(text) {
 }
 
 function handleEvent(ev) {
-  if (ev.type === 'plan') addMsg('sys', `план: ${ev.agents.join(' → ')}`);
+  // клиент видит только ответ: план и id источников — внутренняя кухня (событие plan/sources остаётся в потоке для eval/оператора)
+  if (ev.type === 'plan') return;
   else if (ev.type === 'card') addCard(ev.pending_id, ev.card);
-  else if (ev.type === 'reply') addMsg('bot', ev.text, ev.sources ? `источники: ${ev.sources.join(', ')}` : null);
+  else if (ev.type === 'reply') addMsg('bot', ev.text);
   else if (ev.type === 'error') addMsg('sys', `ошибка хода: ${ev.detail}`);
 }
 
