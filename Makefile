@@ -93,9 +93,14 @@ rollback:
 
 metrics:
 	python -m scripts.metrics_report
+	python -m scripts.metrics_report --scenarios \
+		runs/2026-12-05_1624_step10-local-gate \
+		runs/2026-12-05_1620_step10-deepseek-baseline --out docs/economics.md
 
 tco:
-	python -m scripts.tco
+	python -m scripts.tco --from-llm-calls --until "2026-12-05 13:19" \
+		--hardware-cost 120000 --power-w 400 --kwh-price 5 --amort-years 4 \
+		--dialogs-per-month 40000 --out docs/economics.md
 
 reset:
 	curl -s -X POST http://127.0.0.1:8100/mock/admin/reset

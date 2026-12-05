@@ -13,9 +13,22 @@
 | q4 | Ollama (Win) | qwen3:8b Q4_K_M | 3.13 / 3.13 | 83.04 | ~5.5 / — (CPU/RAM) |
 | q4-c2 | Ollama (Win) | qwen3:8b Q4_K_M, 2 клиента | 8.06 / 8.77 | 53.06 | ~5.5 / — |
 | cloud | Gemini OpenAI-совм. | gemini-3-flash-preview | 3.70 / 3.70 | 5.01 | — / — |
+| ft2-local | Ollama (Win) | bank-qwen3:ft2 | 0.089 / 0.093 | 83.36 | не мерили |
+| deepseek-cloud | DeepSeek API | deepseek-flash | 0.512 / 0.540 | 133.92 | — / — |
 
-Артефакты: `runs/bench/q4.json`, `runs/bench/q4-c2.json`, `runs/bench/cloud.json`.
+Артефакты: `runs/bench/q4.json`, `runs/bench/q4-c2.json`, `runs/bench/cloud.json`,
+`runs/bench/ft2-local.json`, `runs/bench/deepseek-cloud.json`.
 (Второй квант той же модели не мерили — запас не критичный, один Q4_K_M.)
+
+### Замер текущего стека (2026-12-05, шаг 10)
+
+`python -m bench.bench --label … --clients 1 --turns 5 --warmup 1`, те же формулировки `bench/prompts.json`.
+Строки `ft2-local` и `deepseek-cloud` — **текущий боевой стек**; строки `q4`, `q4-c2`, `cloud` от 30.11 — другие модели (`qwen3:8b`, Gemini), в экономике и приёмке не используются.
+
+- Факт: в `q4` ответы 380–512 токенов, TTFT 3.1–5.7 с; в `ft2-local` ответы 28–107 токенов, TTFT 0.09 с. Причину разницы в ~35 раз не устанавливали (другая модель, прогрев, длина ответа — по одному замеру не разделить).
+- `bench` не передаёт `reasoning_effort` и считает первым токеном и `content`, и `reasoning_content`. У `deepseek-flash` по документации thinking включён по умолчанию, поэтому его `out_tokens` (131–270) могут включать рассуждение, а TTFT — первый токен рассуждения, не ответа.
+- ток/с локали и облака мерены на ответах разной длины (29–107 против 131–270 токенов) — сравнивать как порядок величин, не как точную разницу.
+- RAM `ft2` не мерили: `bench` из WSL не видит процесс Ollama на Windows, а к моменту проверки модель уже выгружена.
 
 ## Память и параллельные клиенты
 

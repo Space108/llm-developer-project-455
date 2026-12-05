@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-05T16:24:23",
+  "git_rev": "5ecab5d",
+  "battery_version": "93c14b9eaaf9",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.5",
+  "label": "step10-local-gate",
+  "notes": "step10: штатный порядок local,cloud,gemini",
+  "run": "2026-12-05_1624_step10-local-gate"
+}

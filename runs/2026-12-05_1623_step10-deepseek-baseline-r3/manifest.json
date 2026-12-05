@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-05T16:23:08",
+  "git_rev": "5ecab5d",
+  "battery_version": "93c14b9eaaf9",
+  "provider": {
+    "name": "cloud",
+    "model": "deepseek-flash"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "cloud"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "",
+  "label": "step10-deepseek-baseline-r3",
+  "notes": "step10: provider_order=cloud, deepseek-flash primary, повтор 3",
+  "run": "2026-12-05_1623_step10-deepseek-baseline-r3"
+}
