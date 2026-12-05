@@ -1,5 +1,5 @@
 {
-  "current": "v0.3",
+  "current": "v0.5",
   "models": {
     "bank-qwen3:ft2": {
       "file": "bank-qwen3-8b-ft2-q4_k_m.gguf",
@@ -151,6 +151,11 @@
       "date": "2026-12-05T19:11:53",
       "from": "v0.5",
       "to": "v0.3"
+    },
+    {
+      "date": "2026-12-05T19:13:39",
+      "from": "v0.3",
+      "to": "v0.5"
     }
   ]
 }
