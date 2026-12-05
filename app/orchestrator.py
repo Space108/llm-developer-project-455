@@ -58,6 +58,23 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
     except Exception:  # noqa: BLE001 — routing не обязан быть настроен
         pass
 
+    # деградация: none → тикет; local_only+complex → ограниченный ответ без LLM
+    try:
+        from inference import degrade
+        from inference.providers import PROVIDERS, TRACE_TRACKS
+
+        mode = degrade.check(PROVIDERS).get("mode", "ok")
+        track = TRACE_TRACKS.get(session.trace_id, "")
+        if mode == "none":
+            await _degrade_turn(session, message, emit, "degrade.check=none")
+            return
+        notice = degrade.notice_for(mode, track)
+        if notice:
+            await emit({"type": "reply", "text": notice, "sources": []})
+            return
+    except Exception:  # noqa: BLE001 — без degrade идём обычным ходом
+        pass
+
     # 1) вход guardrail: небезопасная реплика не доходит до LLM
     verdict = await guardrail_client.check(message, mode="input")
     if not verdict.available:
