@@ -1,5 +1,5 @@
 {
-  "current": "v0.3",
+  "current": "v0.4",
   "models": {
     "bank-qwen3:ft2": {
       "file": "bank-qwen3-8b-ft2-q4_k_m.gguf",
@@ -55,6 +55,37 @@
           "cloud"
         ],
         "routing_mode": "off",
+        "local_stack": "ollama"
+      },
+      "model": "bank-qwen3:ft2",
+      "launch": {
+        "cmd": "llama-server",
+        "args": [
+          "--threads",
+          "8"
+        ],
+        "note": "args — флаги стека сверх базовых из scripts/launch_local.py (--launch-args)"
+      },
+      "provider": {
+        "name": "local",
+        "model": "bank-qwen3:ft2"
+      }
+    },
+    "v0.4": {
+      "date": "2026-12-05T12:56:10",
+      "git_rev": "6fc871d",
+      "run": "runs/2026-12-05_1256_step7-router-v04",
+      "status": "candidate",
+      "notes": "router ROUTING_MODE=prompt (rule 0.875 vs prompt 1.0); bank-qwen3:ft2",
+      "inference": {
+        "temperature": 0.1,
+        "reasoning_effort": "none",
+        "provider_order": [
+          "local",
+          "cloud",
+          "gemini"
+        ],
+        "routing_mode": "prompt",
         "local_stack": "ollama"
       },
       "model": "bank-qwen3:ft2",

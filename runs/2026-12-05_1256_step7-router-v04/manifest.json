@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-05T12:56:10",
+  "git_rev": "6fc871d",
+  "battery_version": "93c14b9eaaf9",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.3",
+  "label": "step7-router-v04",
+  "notes": "ROUTING_MODE=prompt; rule 0.875 vs prompt 1.0",
+  "run": "2026-12-05_1256_step7-router-v04"
+}
