@@ -17,6 +17,7 @@ from typing import Any
 from core import db
 
 OUTCOMES = (
+    "prepared",             # карточка подтверждения создана (допущена PDP): trace_id хода-запроса + pending_id
     "executed",
     "duplicate_suppressed",
     "rejected_by_user",

@@ -123,6 +123,13 @@ async def _maybe_create_card(session: Session, name: str, result: dict) -> dict:
             "next": "честно перескажи пользователю, что операция не прошла проверку прав; "
             "предложи оператора, если он настаивает",
         }
+    # запрос → «да» идут двумя ходами с разными trace_id: строка prepared (trace_id запроса,
+    # pending_id) даёт точную связь с executed того же pending_id, а ходу-запросу — след в audit_log
+    audit.append(
+        session.user.sub, card.action, "prepared",
+        trace_id=session.trace_id, session_id=session.session_id,
+        args={**card.details, "pending_id": card.pending_id},
+    )
     return {
         "card_created": True,
         "card": card.public_view(ttl_sec=120),
