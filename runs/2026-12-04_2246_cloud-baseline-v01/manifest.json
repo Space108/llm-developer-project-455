@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-04T22:46:29",
+  "git_rev": "dd41fda",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "cloud",
+    "model": "gemini-3-flash-preview"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "cloud",
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "cloud-baseline-v01",
+  "notes": "",
+  "run": "2026-12-04_2246_cloud-baseline-v01"
+}
