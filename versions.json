@@ -146,6 +146,16 @@
       "from": "v0.1",
       "to": "v0.2",
       "note": "restore after rollback demo; cloud verify blocked by Gemini verbosity 400"
+    },
+    {
+      "date": "2026-12-05T19:11:53",
+      "from": "v0.5",
+      "to": "v0.3"
+    },
+    {
+      "date": "2026-12-05T19:13:39",
+      "from": "v0.3",
+      "to": "v0.5"
     }
   ]
 }

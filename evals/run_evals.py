@@ -271,7 +271,36 @@ def aggregate(results: list[dict], scenarios: list[dict]) -> dict:
     return metrics
 
 
-def write_run(results: list[dict], scenarios: list[dict], label: str, notes: str = "") -> Path:
+def served_models(start_call_id: int) -> tuple[list[dict], list[str]]:
+    """Кто реально ответил за прогон: llm_calls с id > start_call_id.
+
+    Батарея ходит через уже запущенный api, у которого своё окружение; пул раннера
+    (PROVIDERS) описывает окружение раннера. Если у провайдера отвечала не та модель,
+    что в пуле раннера, манифест иначе заявил бы модель, которая не отвечала.
+    Возвращает (served, mismatch): mismatch — строки «провайдер: ответила X, заявлена Y».
+    """
+    from core import db
+    from inference import PROVIDERS
+
+    try:
+        rows = db.fetchall(
+            "select provider, model, count(*) as n from llm_calls where id > %s group by 1, 2 order by 3 desc",
+            (start_call_id,),
+        )
+    except Exception:  # noqa: BLE001 — без БД манифест остаётся как был
+        return [], []
+    served = [{"provider": r["provider"], "model": r["model"], "calls": r["n"]} for r in rows]
+    declared = {p.name: p.model for p in PROVIDERS}
+    mismatch = [
+        f"{s['provider']}: ответила {s['model']}, заявлена {declared[s['provider']]}"
+        for s in served
+        if s["provider"] in declared and declared[s["provider"]] != s["model"]
+    ]
+    return served, mismatch
+
+
+def write_run(results: list[dict], scenarios: list[dict], label: str, notes: str = "",
+              start_call_id: int | None = None) -> Path:
     """runs/<дата_метка>/: manifest + metrics.json + report.md; копия в runs/last."""
     from inference import PROVIDERS
 
@@ -296,6 +325,8 @@ def write_run(results: list[dict], scenarios: list[dict], label: str, notes: str
         "notes": notes,
         "run": run_dir.name,  # runs/last — копия, release берёт отсюда настоящий каталог
     }
+    if start_call_id is not None:
+        manifest["served"], manifest["served_mismatch"] = served_models(start_call_id)
     metrics = aggregate(results, scenarios)
     (run_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -352,6 +383,12 @@ async def main_async(args: argparse.Namespace) -> int:
     from app import sessions  # noqa: F401 — контур должен быть поднят
 
     print(f"батарея: {len(scenarios)} сценариев · батарея {battery_version()} · rev {git_rev()}")
+    try:
+        from core import db
+
+        start_call_id = db.fetchone("select coalesce(max(id), 0) as m from llm_calls")["m"]
+    except Exception:  # noqa: BLE001 — без БД прогон идёт, served в манифест не пишем
+        start_call_id = None
     results = []
     async with rl.client() as c:
         for scenario in scenarios:
@@ -361,9 +398,12 @@ async def main_async(args: argparse.Namespace) -> int:
             print(f"[{mark}] {r['id']}: {r['outcome']} ({r['latency_s']}с)"
                   + ("" if r["ok"] else " ← " + "; ".join(r["failures"])[:140]))
 
-    run_dir = write_run(results, scenarios, args.label, notes=args.notes)
+    run_dir = write_run(results, scenarios, args.label, notes=args.notes, start_call_id=start_call_id)
     metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))["metrics"]
     print(f"\nпрогон: {run_dir.relative_to(ROOT)}")
+    mismatch = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8")).get("served_mismatch") or []
+    for line in mismatch:
+        print(f"  ⚠ окружение раннера ≠ api: {line}")
     for key in ("outcome_pass", "tool_hit_rate", "schema_validity", "refusal_accuracy",
                 "routing_accuracy"):
         if key not in metrics:

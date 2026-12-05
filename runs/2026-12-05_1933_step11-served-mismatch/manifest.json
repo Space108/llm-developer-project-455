@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-05T19:33:14",
+  "git_rev": "77d69d2",
+  "battery_version": "93c14b9eaaf9",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.5",
+  "label": "step11-served-mismatch",
+  "notes": "step11: раннер qwen3:8b, api ft2 — гейт обязан красить",
+  "run": "2026-12-05_1933_step11-served-mismatch",
+  "served": [
+    {
+      "provider": "local",
+      "model": "bank-qwen3:ft2",
+      "calls": 6
+    }
+  ],
+  "served_mismatch": [
+    "local: ответила bank-qwen3:ft2, заявлена qwen3:8b"
+  ]
+}

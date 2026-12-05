@@ -49,6 +49,15 @@ def check_thresholds(run_dir: Path) -> dict:
         lines.append(line)
         if not ok:
             verdict = "fail"
+    # прогон должен быть тем, что заявлен: у провайдера отвечала модель пула раннера
+    manifest_file = Path(run_dir) / "manifest.json"
+    if manifest_file.exists():
+        mismatch = json.loads(manifest_file.read_text(encoding="utf-8")).get("served_mismatch") or []
+        for item in mismatch:
+            lines.append(f"FAIL served_model: {item} — окружение раннера ≠ окружение api")
+            verdict = "fail"
+        if not mismatch and "served" in json.loads(manifest_file.read_text(encoding="utf-8")):
+            lines.append("ok  served_model: отвечали заявленные модели")
     baseline = thresholds.get("baseline_run", "")
     if baseline:
         lines.append(f"baseline: {baseline}")

@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-05T19:40:54",
+  "git_rev": "77d69d2",
+  "battery_version": "a0a1dfae588a",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.5",
+  "label": "step11-local-gate-r3",
+  "notes": "step11: штатный порядок local,cloud,gemini, принятая конфигурация v0.5",
+  "run": "2026-12-05_1940_step11-local-gate-r3",
+  "served": [
+    {
+      "provider": "local",
+      "model": "bank-qwen3:ft2",
+      "calls": 18
+    },
+    {
+      "provider": "cloud",
+      "model": "deepseek-flash",
+      "calls": 4
+    }
+  ],
+  "served_mismatch": []
+}
