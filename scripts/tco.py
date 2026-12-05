@@ -6,8 +6,8 @@
     python -m scripts.tco --from-llm-calls        # средние + local_share из llm_calls
     python -m scripts.tco --from-llm-calls --local-share 0.7   # доля вручную
 
-Цены — только из `.env` (LLM_CLOUD_PRICE_*, LLM_LOCAL_RUB_PER_1M).
-Выход — стоимость диалога на трёх конфигурациях и break-even.
+Цены - только из `.env` (LLM_CLOUD_PRICE_*, LLM_LOCAL_RUB_PER_1M).
+Выход - стоимость диалога на трёх конфигурациях и break-even.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core import config  # noqa: F401,E402 — грузит .env до чтения цен
+from core import config  # noqa: F401,E402 - грузит .env до чтения цен
 
 HOURS_PER_MONTH = 24 * 30
 DEFAULT_TOKENS_PER_TURN = 900  # in+out на вызов, калибруется по llm_calls
@@ -83,7 +83,7 @@ BLOCK_END = "<!-- tco:end -->"
 
 
 def _write_report(path: Path, text: str) -> None:
-    """Файл с маркерами tco:begin/end — обновить только блок (выводы не трогаем);
+    """Файл с маркерами tco:begin/end - обновить только блок (выводы не трогаем);
     иначе записать отчёт целиком."""
     if path.exists():
         old = path.read_text(encoding="utf-8")
@@ -107,8 +107,8 @@ def main() -> None:
     parser.add_argument("--kwh-price", type=float, default=6.0, help="₽ за кВт·ч")
     parser.add_argument("--amort-years", type=float, default=3, help="амортизация железа, лет")
     parser.add_argument("--dialogs-per-month", type=float, default=50000)
-    parser.add_argument("--tokens-per-call", type=float, default=0, help="in+out, шт; 0 — из llm_calls")
-    parser.add_argument("--calls-per-dialog", type=float, default=0, help="0 — из llm_calls")
+    parser.add_argument("--tokens-per-call", type=float, default=0, help="in+out, шт; 0 - из llm_calls")
+    parser.add_argument("--calls-per-dialog", type=float, default=0, help="0 - из llm_calls")
     parser.add_argument("--from-llm-calls", action="store_true",
                         help="средние токены/вызовы и local_share из llm_calls")
     parser.add_argument("--local-share", type=float, default=None,
@@ -130,7 +130,7 @@ def main() -> None:
     if need_avg:
         try:
             avg_tok, avg_calls = _avg_from_llm_calls(args.until)
-        except Exception:  # noqa: BLE001 — нет БД → дефолты
+        except Exception:  # noqa: BLE001 - нет БД → дефолты
             avg_tok, avg_calls = DEFAULT_TOKENS_PER_TURN, DEFAULT_CALLS_PER_DIALOG
     else:
         avg_tok, avg_calls = DEFAULT_TOKENS_PER_TURN, DEFAULT_CALLS_PER_DIALOG
@@ -235,7 +235,7 @@ def main() -> None:
 
     # чувствительность: электричество ×2, объём ×0.5, облако ×2 (пиковый тариф)
     lines += [
-        "Чувствительность (₽/мес итого; break-even — диалогов/мес):",
+        "Чувствительность (₽/мес итого; break-even - диалогов/мес):",
         "",
         "| сценарий | облако | локаль | гибрид | break-even |",
         "|---|---|---|---|---|",

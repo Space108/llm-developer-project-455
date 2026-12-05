@@ -31,12 +31,12 @@ load_dotenv(ROOT / ".env")
 KB_DIR = ROOT / "data" / "kb"
 OUT_FILE = Path(__file__).resolve().parent / "vectors.json"
 
-# Сервер эмбеддингов из .env; значения по умолчанию — конфигурация,
+# Сервер эмбеддингов из .env; значения по умолчанию - конфигурация,
 # которой собран приложенный kb/vectors.json.
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "text-embedding-embeddinggemma-300m-qat")
 EMBED_URL = os.environ.get("EMBED_URL", "http://127.0.0.1:1234/v1/embeddings")
 
-# Префиксы — контракт модели эмбеддингов: разные для запроса и документа.
+# Префиксы - контракт модели эмбеддингов: разные для запроса и документа.
 QUERY_PREFIX = os.environ.get("EMBED_QUERY_PREFIX", "task: search result | query: ")
 DOC_PREFIX = os.environ.get("EMBED_DOC_PREFIX", "title: none | text: ")
 
@@ -52,7 +52,8 @@ def read_articles() -> list[dict]:
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    with httpx.Client(trust_env=False, timeout=120) as client:
+    # connect короткий: без сервера эмбеддингов поиск сразу уходит в лексический фолбэк
+    with httpx.Client(trust_env=False, timeout=httpx.Timeout(120, connect=3)) as client:
         r = client.post(
             EMBED_URL,
             json={"model": EMBED_MODEL, "input": texts},

@@ -45,9 +45,9 @@ BUDGET_RUB = float(os.environ.get("BUDGET_RUB", "50"))
 LLM_PRICE_RUB_PER_1M = float(os.environ.get("LLM_PRICE_RUB_PER_1M", "60"))
 # Температура генерации агентов: пишется в манифест прогона и уходит в вызов.
 LLM_TEMPERATURE = float(os.environ.get("LLM_TEMPERATURE", "0.1"))
-# reasoning_effort в chat/completions (none|low|medium|high). Пусто — параметр не шлём.
+# reasoning_effort в chat/completions (none|low|medium|high). Пусто - параметр не шлём.
 # Нужен локальному Qwen3 в Ollama: при включённом thinking <tool_call> уходит в
-# поле reasoning, а не в tool_calls. Уходит всем провайдерам пула — для облака,
+# поле reasoning, а не в tool_calls. Уходит всем провайдерам пула - для облака,
 # не знающего параметр, оставь пустым.
 LLM_REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", "").strip().lower()
 
@@ -70,8 +70,8 @@ class User:
 
 
 # Демо-пользователи стенда (паролей нет: аутентификация вне рамок проекта).
-# anna — клиент с правом менять карты, лимиты и контакты; boris — клиент
-# только на чтение; olga — оператор поддержки.
+# anna - клиент с правом менять карты, лимиты и контакты; boris - клиент
+# только на чтение; olga - оператор поддержки.
 USERS: dict[str, User] = {
     "anna": User("anna", "u_4f2a", "Анна", "client",
                  ["accounts:read", "cards:write", "limits:write", "contacts:write"]),

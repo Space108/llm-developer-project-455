@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Шаг 11: «PII не покидает периметр» — лог обёртки. api с ANONYMIZE_LOG=1, сложный запрос -> облако.
+# Шаг 11: «PII не покидает периметр» - лог обёртки. api с ANONYMIZE_LOG=1, сложный запрос -> облако.
 # .env не правится; в конце стенд возвращается из .env.
 cd /mnt/d/llm-developer-project-455
 source .venv/bin/activate

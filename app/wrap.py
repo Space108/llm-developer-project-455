@@ -81,7 +81,7 @@ def wrap_mcp_tool(session: Session, name: str) -> FunctionTool:
                 {"error": getattr(e, "message", "tool_failed")[:60], **data},
                 ensure_ascii=False,
             )
-        except Exception as e:  # noqa: BLE001 — сбой сервера становится данными для модели
+        except Exception as e:  # noqa: BLE001 - сбой сервера становится данными для модели
             log_call(args, "tool_failed")
             return json.dumps(
                 {"error": "tool_failed", "detail": str(e)[:160]},
@@ -124,7 +124,7 @@ async def _maybe_create_card(session: Session, name: str, result: dict) -> dict:
             "предложи оператора, если он настаивает",
         }
     # запрос → «да» идут двумя ходами с разными trace_id: строка prepared (trace_id запроса,
-    # pending_id) даёт точную связь с executed того же pending_id, а ходу-запросу — след в audit_log
+    # pending_id) даёт точную связь с executed того же pending_id, а ходу-запросу - след в audit_log
     audit.append(
         session.user.sub, card.action, "prepared",
         trace_id=session.trace_id, session_id=session.session_id,

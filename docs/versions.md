@@ -1,6 +1,6 @@
 # Таблица версий (выпуск)
 
-Версия = git-тег = запись в versions.json; у каждой — прогон-доказательство.
+Версия = git-тег = запись в versions.json; у каждой - прогон-доказательство.
 
 | версия | состав | метрики (run) | статус |
 |---|---|---|---|
@@ -11,4 +11,4 @@
 | v0.5 | v0.4 + anonymizer (`ANONYMIZE_CLOUD=1`: pii_check полнота 15/15, точность 15/15); rev `d3d31c3` | `runs/2026-12-05_1526_step8-anonymizer-v05`: outcome 8/8, tool_hit 1.0, schema 1.0, refusal 1.0, routing 1.0 | candidate |
 
 Правила: тег ставит scripts/release.py только на зелёном runs/last;
-откат — scripts/rollback.py + smoke-батарея («откат — тоже прогон»).
+откат - scripts/rollback.py + smoke-батарея («откат - тоже прогон»).

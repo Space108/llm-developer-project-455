@@ -19,7 +19,7 @@ TRACKS = ("simple_read", "kb", "action", "complex")
 
 # Приоритет: action > complex > kb > simple_read (default).
 # complex выше kb: иначе «найди списание + по базе» уезжает в kb по «базе».
-# «лимит» сам по себе трек не задаёт — только глагол изменения рядом.
+# «лимит» сам по себе трек не задаёт - только глагол изменения рядом.
 _ACTION_RE = re.compile(
     r"(?:"
     r"заблокир|блокир|"
@@ -101,6 +101,6 @@ async def classify_with_model(message: str) -> str:
         track = data.get("track") if isinstance(data, dict) else None
         if track in TRACKS:
             return track
-    except Exception:  # noqa: BLE001 — классификация не роняет ход
+    except Exception:  # noqa: BLE001 - классификация не роняет ход
         pass
     return classify(message)

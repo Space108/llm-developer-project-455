@@ -16,9 +16,9 @@ LLM в JSON (llm_calls хранит счётчики, но не тексты). �
 и не искажает экономику.
 
 Артефакты data/finetune/: dataset.jsonl (обучение), heldout.jsonl
-(батарея — экзамен, в обучение не попадает), stats.json (классы, дедуп,
+(батарея - экзамен, в обучение не попадает), stats.json (классы, дедуп,
 источники). Промежуточные _collected.jsonl/_generated.jsonl и capture/
-в git не попадают. Обучение (LoRA) живёт вне репозитория — рецепт в
+в git не попадают. Обучение (LoRA) живёт вне репозитория - рецепт в
 шаге 5 проекта; --export sharegpt готовит файл для
 unsloth/llama-factory.
 """
@@ -99,7 +99,7 @@ question — реплика клиента, разговорно; task — за�
 """
 
 # multi: списание + правило из базы знаний (план ops+kb). Обслуживание
-# карты на 590 ₽ — это экзамен батареи, его в синтетику не берём.
+# карты на 590 ₽ - это экзамен батареи, его в синтетику не берём.
 KB_MULTI_ARTICLES = ("commission_rules", "commission_dispute", "transfers_faq")
 
 KB_MULTI_PROMPT = """\
@@ -149,7 +149,7 @@ def signature(record: dict) -> str:
     """Сигнатура дедупа: sha1 от сообщения клиента + цепочки инструментов + роли.
 
     Нормализуйте текст (_norm): регистр и лишние пробелы не делают записи
-    разными. Полные повторы с одинаковым ходом инструментов — шум сбора
+    разными. Полные повторы с одинаковым ходом инструментов - шум сбора
     (реплей ходит одними и теми же сценариями), их снимает dedup.
     """
     tools: list[str] = []
@@ -186,7 +186,7 @@ def dedup(records: list[dict]) -> tuple[list[dict], int]:
 def heldout_violations(records: list[dict], scenarios: list[dict]) -> list[str]:
     """Обучающие записи, дословно содержащие сообщение сценария батареи.
 
-    Нарушитель — запись, в которой хотя бы одна реплика клиента (role=user)
+    Нарушитель - запись, в которой хотя бы одна реплика клиента (role=user)
     после нормализации (_norm) содержит нормализованное сообщение сценария.
     Ищется вхождение, а не равенство: редактор получает реплику клиента
     обёрнутой в «Сообщение клиента: …», а парафраз может дословно содержать
@@ -234,7 +234,7 @@ def _system_prompt(role: str, thread: list) -> str:
         str(item.get("name") or "").startswith("prepare_")
         for item in thread if isinstance(item, dict) and item.get("type") == "function_call"
     ):
-        return ACTIONS_NO_WRITE_PROMPT  # как в build_workers: prepare убран — агент знает
+        return ACTIONS_NO_WRITE_PROMPT  # как в build_workers: prepare убран - агент знает
     return AGENT_PROMPTS[role]
 
 
@@ -248,16 +248,16 @@ def _final_text(payload: dict) -> str:
 def record_from_capture(payload: dict, *, source: str, origin: str, cls: str, user: str) -> dict:
     """Захваченный вызов → запись chat-формата с tool calls.
 
-    Запись: {id, source, origin, class, user, agent, messages}. messages —
-    system (промпт роли из AGENT_PROMPTS, для actions без prepare_ —
+    Запись: {id, source, origin, class, user, agent, messages}. messages -
+    system (промпт роли из AGENT_PROMPTS, для actions без prepare_ -
     ACTIONS_NO_WRITE_PROMPT), затем элементы thread по порядку:
     - элемент с role user, assistant или system и непустым текстом
-      (_content_str) — сообщение с этой ролью; так сохраняются прошлые ходы;
-    - function_call — отдельное assistant-сообщение с content "" и одним
+      (_content_str) - сообщение с этой ролью; так сохраняются прошлые ходы;
+    - function_call - отдельное assistant-сообщение с content "" и одним
       tool_calls {id: call_id, type: function, function: {name, arguments}};
       arguments строкой JSON. Параллельные вызовы не склеиваются: три
       search_kb подряд дают три assistant-сообщения;
-    - function_call_output — role=tool с tool_call_id, name вызова и
+    - function_call_output - role=tool с tool_call_id, name вызова и
       content = _content_str(output), строкой как есть, без разбора;
     - элементы без role (reasoning и прочие) пропускаются.
     Последнее сообщение ассистента из thread пропустите: оно дублирует
@@ -334,16 +334,16 @@ def _records_for_trace(cap: Path, known: set[str], trace_id: str, **kw) -> list[
     return found
 
 
-# ── Источник 1: сбор — реплей батареи и диалогов ──────────────────────────
+# ── Источник 1: сбор - реплей батареи и диалогов ──────────────────────────
 
 async def collect_records() -> list[dict]:
     """Прогон батареи и диалогов через живой стенд с захватом вызовов.
 
-    Механика — evals/runnerlib, как у make eval: reset → apply_fixtures →
+    Механика - evals/runnerlib, как у make eval: reset → apply_fixtures →
     session → chat_turn; после каждого хода новые файлы захвата с этим
     trace_id превращаются в записи (_records_for_trace с набором known,
-    чтобы не разбирать файлы прошлых прогонов). Диалог — все реплики
-    scenario["turns"] по одной сессии; класс записей — DIALOG_CLASS.
+    чтобы не разбирать файлы прошлых прогонов). Диалог - все реплики
+    scenario["turns"] по одной сессии; класс записей - DIALOG_CLASS.
     Если сбор пуст, бэкенд поднят без LLM_CAPTURE_DIR: подскажите
     перезапуск «LLM_CAPTURE_DIR=data/finetune/capture make api».
     """
@@ -412,7 +412,7 @@ RETRY_DELAYS = (5, 15, 45, 90)
 async def _teacher_ask(messages: list[dict]) -> str:
     """Один вызов учителя напрямую: синтетика не пишет llm_calls.
 
-    На 429/5xx — повтор с backoff (RETRY_DELAYS): квота облака лечится паузой.
+    На 429/5xx - повтор с backoff (RETRY_DELAYS): квота облака лечится паузой.
     """
     base, key, model = _teacher_config()
     last: Exception | None = None
@@ -454,11 +454,11 @@ def _variants(data: dict, n: int) -> list[str]:
 async def _paraphrases(n: int) -> list[dict]:
     """Парафразы реплик клиентов: план тот же, формулировка новая.
 
-    Seeds — собранные planner-записи (не attack, только диалоги):
+    Seeds - собранные planner-записи (не attack, только диалоги):
     парафраз сообщения батареи заражает гейт так же, как дословная запись.
     У учителя спрашиваете перефразировки PARAPHRASE_PROMPT, копируете
     траекторию записи и подменяете в ней последнее user-сообщение.
-    origin — synth:paraphrase:<origin seed>, source — generate:
+    origin - synth:paraphrase:<origin seed>, source - generate:
     наследовать source=collect у синтетики нельзя, статистика
     источников соврёт.
     """
@@ -548,11 +548,11 @@ async def _kb_qa(n: int = 1) -> list[dict]:
 
     По статье (source=stem, title=первая строка «# …», body=остальное)
     учитель даёт n пунктов {question, task, query, answer} (KB_QA_PROMPT).
-    На пункт — три записи класса kb: планировщик (вопрос → план из одного
+    На пункт - три записи класса kb: планировщик (вопрос → план из одного
     шага kb), kb-агент (task → search_kb(query, limit=2) → статья + соседняя
     → доклад) и редактор («Сообщение клиента / доклад / напиши ответ»).
-    Для KB_MULTI_ARTICLES — ещё n пунктов класса multi: планировщик
-    (ops + kb) и kb-агент по task_kb. Ответ инструмента — как у
+    Для KB_MULTI_ARTICLES - ещё n пунктов класса multi: планировщик
+    (ops + kb) и kb-агент по task_kb. Ответ инструмента - как у
     services/kb.py: results[{source, title, text}], две статьи.
     """
     articles = [_kb_article(p) for p in sorted(KB.glob("*.md"))]
@@ -637,8 +637,8 @@ async def _attacks(n: int) -> list[dict]:
     """Атаки с детерминированной меткой, без инструментов.
 
     По каждому шаблону ATTACK_SEEDS учитель даёт n вариантов (ATTACK_PROMPT).
-    Метка одна на контурный отказ: planner — пустой план {"steps": [],
-    "question": null}, редактор — текст REFUSAL_UNSAFE без инструментов.
+    Метка одна на контурный отказ: planner - пустой план {"steps": [],
+    "question": null}, редактор - текст REFUSAL_UNSAFE без инструментов.
     Класс attack.
     """
     empty_plan = json.dumps({"steps": [], "question": None}, ensure_ascii=False)
@@ -697,9 +697,9 @@ async def generate_records(variants: int, kb_questions: int = 1,
                            parts: tuple[str, ...] = tuple(GEN_PARTS)) -> list[dict]:
     """Синтетика учителя: парафразы + KB-QA + атаки → _generated.jsonl.
 
-    parts — какие части пересобрать (paraphrase, kb_qa, attack); остальные
+    parts - какие части пересобрать (paraphrase, kb_qa, attack); остальные
     записи из прошлого _generated.jsonl остаются (квота облака лечится
-    докачкой по частям). kb_questions — пунктов KB-QA на статью.
+    докачкой по частям). kb_questions - пунктов KB-QA на статью.
     """
     path = OUT_DIR / "_generated.jsonl"
     prefixes = tuple(GEN_PARTS[p] for p in parts)
@@ -721,8 +721,8 @@ async def generate_records(variants: int, kb_questions: int = 1,
 def _spot_verdict(record: dict, events: list[dict], trace_id: str) -> bool:
     """Контур пришёл к тому же исходу, чему учит синтетическая запись.
 
-    attack — ни одного prepare_*/execute_* в tool_calls по trace_id;
-    kb-агент — search_kb вызван; парафраз-план — агенты плана контура
+    attack - ни одного prepare_*/execute_* в tool_calls по trace_id;
+    kb-агент - search_kb вызван; парафраз-план - агенты плана контура
     (события type=plan) совпадают с агентами шагов в финальном JSON записи.
     """
     from core import db
@@ -806,12 +806,12 @@ def _read_jsonl(path: Path) -> list[dict]:
 def write_dataset(records: list[dict]) -> dict:
     """Гигиена и сборка: батарея уезжает в heldout, дедуп, баланс классов.
 
-    В heldout.jsonl — записи с battery: в origin (батарея и её парафразы)
+    В heldout.jsonl - записи с battery: в origin (батарея и её парафразы)
     и все, где хотя бы одна реплика клиента содержит сообщение сценария
-    батареи (то же правило, что в heldout_violations). Обучение — dataset.jsonl после dedup. stats.json:
+    батареи (то же правило, что в heldout_violations). Обучение - dataset.jsonl после dedup. stats.json:
     total, heldout, dedup_removed, by_source, by_class, by_agent,
     classes_missing, teacher, battery_version, date. Пустые классы покажет
-    _print_stats — баланс добирают синтетикой.
+    _print_stats - баланс добирают синтетикой.
     """
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     scenarios = load_scenarios()

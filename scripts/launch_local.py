@@ -5,7 +5,7 @@
 
 Берёт путь GGUF из models, контекст и порт из .env (LLM_LOCAL_CTX,
 LLM_LOCAL_BASE_URL) и дописывает к llama-server флаги вашего стека из
-releases[<версия>].launch.args; для LM Studio / Ollama печатает подсказку; для vLLM печатает путь к k8s/README.md — сервер
+releases[<версия>].launch.args; для LM Studio / Ollama печатает подсказку; для vLLM печатает путь к k8s/README.md - сервер
 поднимается в Kubernetes, не из этого скрипта. Ждёт /v1/models и зовёт
 check_version: подъём без подтверждения версии трафик не получает.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import config  # noqa: E402,F401  — загружает .env, как у бэкенда
+from core import config  # noqa: E402,F401  - загружает .env, как у бэкенда
 
 try:
     import httpx2 as httpx
@@ -40,7 +40,7 @@ def wait_models(base_url: str, timeout_s: int = 120) -> bool:
                 r = client.get(f"{base_url.rstrip('/')}/models")
             if r.status_code == 200:
                 return True
-        except Exception:  # noqa: BLE001 — сервер ещё не поднялся
+        except Exception:  # noqa: BLE001 - сервер ещё не поднялся
             pass
         time.sleep(2)
     return False
@@ -79,7 +79,7 @@ def main() -> None:
 
     base_url = os.environ.get("LLM_LOCAL_BASE_URL", "http://127.0.0.1:8081/v1")
     if stack == "llama.cpp":
-        # контекст и порт — под машину: LLM_LOCAL_CTX, порт из LLM_LOCAL_BASE_URL
+        # контекст и порт - под машину: LLM_LOCAL_CTX, порт из LLM_LOCAL_BASE_URL
         port = base_url.rsplit(":", 1)[-1].split("/")[0] or "8081"
         if not port.isdigit():
             port = "8081"

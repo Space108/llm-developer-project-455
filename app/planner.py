@@ -141,7 +141,7 @@ REPAIR_ATTEMPTS = 2
 MIN_TASK_WORDS = 3
 
 _MASK_RE = re.compile(r"(?<!\d)\d{4}(?!\d)")
-# действие с картой: блокировка или смена лимита — без маски в реплике угадывать нельзя
+# действие с картой: блокировка или смена лимита - без маски в реплике угадывать нельзя
 _CARD_ACTION_RE = re.compile(r"блокир|заблокир|лимит", re.IGNORECASE)
 
 ASK_CARD_MASK = (
@@ -242,7 +242,7 @@ async def repair_plan(plan: Plan, message: str, trace_id: str = "") -> Plan:
         try:
             raw = await guided.guided_chat(messages, schema)
             candidate = Plan.model_validate(raw)
-        except Exception:  # noqa: BLE001 — repair не может уронить ход
+        except Exception:  # noqa: BLE001 - repair не может уронить ход
             break
         db.execute(
             "insert into llm_calls(trace_id, agent, model, provider, model_version,"

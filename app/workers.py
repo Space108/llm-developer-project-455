@@ -47,9 +47,9 @@ CATALOG: dict[str, dict] = {
 # агенты, чей запуск может изменить данные (действие под карточку/аудит)
 ACTION_AGENTS = ("actions", "tickets")
 
-# Контракт read-агентов (малые модели): первым действием — вызов инструмента,
+# Контракт read-агентов (малые модели): первым действием - вызов инструмента,
 # не текст; скупую задачу не возвращаем с просьбой уточнить, а выполняем
-# лучшей догадкой; в докладе — реальные значения из результата, не шаблоны.
+# лучшей догадкой; в докладе - реальные значения из результата, не шаблоны.
 CONTRACT = """
 КОНТРАКТ (обязателен):
 1. Первое действие — вызов инструмента. Ответ без вызова — ошибка.
@@ -176,7 +176,7 @@ def build_workers(session: Session, agent_ids: tuple[str, ...] = READ_DEFAULT) -
         tools = wrap_tools(session, spec["tools"])
         prompt = PROMPTS[agent_id]
         if agent_id == "actions" and "prepare_block_card" not in {t.name for t in tools}:
-            prompt = ACTIONS_NO_WRITE_PROMPT  # барьер 1 убрал prepare — агент это знает
+            prompt = ACTIONS_NO_WRITE_PROMPT  # барьер 1 убрал prepare - агент это знает
         workers[agent_id] = llm.build_agent(
             f"{spec['title']} ({session.login})", prompt, tools=tools,
         )

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Шаг 11, задача 3: откат на принятой конфигурации. v0.5 -> v0.3 (другие routing_mode и порядок провайдеров) -> v0.5.
-# .env не правится: окружение версии подаётся env-переопределениями. Коммиты versions.json — локально, без push.
+# .env не правится: окружение версии подаётся env-переопределениями. Коммиты versions.json - локально, без push.
 WIN_GIT="/mnt/c/Program Files/Git/cmd/git.exe"
 mkdir -p /tmp/wingitbin
 ln -sf "$WIN_GIT" /tmp/wingitbin/git
