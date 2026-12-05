@@ -1,0 +1,2 @@
+# Shell-скрипты всегда с LF: при чекауте на Windows CRLF ломает bash (runs/_step*.sh, воспроизведение приёмки)
+*.sh text eol=lf
