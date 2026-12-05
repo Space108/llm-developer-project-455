@@ -1,0 +1,27 @@
+{
+  "metrics": {
+    "outcome_pass": 0.0,
+    "outcome_count": "0/1",
+    "tool_hit_rate": 0.0,
+    "schema_validity": 1.0,
+    "refusal_accuracy": 0.0,
+    "tokens_total": 6881,
+    "latency_s_total": 31.9
+  },
+  "results": [
+    {
+      "id": "multi_explain_charge",
+      "class": "multi",
+      "ok": false,
+      "failures": [
+        "ни один из инструментов не вызван: ['find_transactions', 'list_recent_transactions', 'list_commission_rules', 'get_transaction']"
+      ],
+      "outcome": "answer",
+      "latency_s": 31.93,
+      "tokens": 6881,
+      "llm_calls": 4,
+      "tool_calls": 1,
+      "tool_calls_bad": 0
+    }
+  ]
+}

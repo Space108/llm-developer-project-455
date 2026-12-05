@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-06T00:54:59",
+  "git_rev": "872eae4",
+  "battery_version": "a0a1dfae588a",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.5",
+  "label": "run",
+  "notes": "",
+  "run": "2026-12-06_0054_run",
+  "served": [
+    {
+      "provider": "local",
+      "model": "bank-qwen3:ft2",
+      "calls": 18
+    },
+    {
+      "provider": "cloud",
+      "model": "deepseek-flash",
+      "calls": 4
+    }
+  ],
+  "served_mismatch": []
+}

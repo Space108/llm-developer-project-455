@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-01T20:32:21",
+  "git_rev": "fac13b5",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "iter-0-local-r3",
+  "notes": "iter-0: ручки выключены (PLAN_REPAIR=0, исходные промпты), qwen3:8b local only, temp 0.1 (повтор 3)",
+  "run": "2026-12-01_2032_iter-0-local-r3"
+}

@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-01T19:31:59",
+  "git_rev": "fac13b5",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "diag-local",
+  "notes": "шаг4 диагностика: захват вызовов, local only",
+  "run": "2026-12-01_1931_diag-local"
+}

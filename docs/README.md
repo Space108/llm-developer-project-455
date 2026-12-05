@@ -21,13 +21,9 @@ python tests/smoke.py 0         # контур жив
 
 ## Где ваше
 
-Места для вашего кода помечены `TODO(…)` с именем этапа.
+Места для кода были помечены `TODO(…)` с именем этапа. Все метки закрыты: `git grep "TODO("` по `inference/`, `scripts/`, `evals/` пустой. Таблица ниже показывает, где что лежит и чем проверяется.
 
-```bash
-grep -rn "TODO(" inference/ scripts/ evals/
-```
-
-| Метка | Что пишете | Проверка |
+| Этап (бывшая метка) | Где код | Проверка |
 | --- | --- | --- |
 | `TODO(провайдеры)` | _inference/providers.py_ | `python tests/smoke.py 6` |
 | eval-батарея, без метки | сценарии в _evals/scenarios/_, _evals/thresholds.json_ | `make gate` |

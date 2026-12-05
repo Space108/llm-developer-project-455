@@ -299,7 +299,9 @@ async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tu
         try:
             result = await Runner.run(dataclasses.replace(agent, model=model), run_input)
         except Exception as exc:  # noqa: BLE001 - решаем ниже: ретрай или ошибка вызова
-            if provider.name == "local" and not healed and _healable(exc):
+            # сброс выгружает LLM_LOCAL_MODEL, лечим только если ход шёл на неё
+            if (provider.name == "local" and not healed and _healable(exc)
+                    and provider.model == os.environ.get("LLM_LOCAL_MODEL", "").strip()):
                 from inference.guided import reset_ollama_runner
 
                 healed = True  # один сброс раннера на вызов; потом обычный путь

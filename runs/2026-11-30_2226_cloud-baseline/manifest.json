@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-30T22:26:32",
+  "git_rev": "202bf3c",
+  "battery_version": "edd1312d6172",
+  "provider": {
+    "name": "cloud",
+    "model": "gemini-3-flash-preview"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "cloud",
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "cloud-baseline",
+  "notes": "шаг3 baseline cloud после embed-stub",
+  "run": "2026-11-30_2226_cloud-baseline"
+}
