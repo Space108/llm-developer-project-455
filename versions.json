@@ -1,5 +1,5 @@
 {
-  "current": "v0.4",
+  "current": "v0.5",
   "models": {
     "bank-qwen3:ft2": {
       "file": "bank-qwen3-8b-ft2-q4_k_m.gguf",
@@ -77,6 +77,37 @@
       "run": "runs/2026-12-05_1256_step7-router-v04",
       "status": "candidate",
       "notes": "router ROUTING_MODE=prompt (rule 0.875 vs prompt 1.0); bank-qwen3:ft2",
+      "inference": {
+        "temperature": 0.1,
+        "reasoning_effort": "none",
+        "provider_order": [
+          "local",
+          "cloud",
+          "gemini"
+        ],
+        "routing_mode": "prompt",
+        "local_stack": "ollama"
+      },
+      "model": "bank-qwen3:ft2",
+      "launch": {
+        "cmd": "llama-server",
+        "args": [
+          "--threads",
+          "8"
+        ],
+        "note": "args — флаги стека сверх базовых из scripts/launch_local.py (--launch-args)"
+      },
+      "provider": {
+        "name": "local",
+        "model": "bank-qwen3:ft2"
+      }
+    },
+    "v0.5": {
+      "date": "2026-12-05T15:26:37",
+      "git_rev": "d3d31c3",
+      "run": "runs/2026-12-05_1526_step8-anonymizer-v05",
+      "status": "candidate",
+      "notes": "anonymizer ANONYMIZE_CLOUD=1: pii_check полнота 15/15, точность 15/15; router prompt; bank-qwen3:ft2",
       "inference": {
         "temperature": 0.1,
         "reasoning_effort": "none",
