@@ -9,7 +9,7 @@
 
 | Строка | Статус | Артефакт | Комментарий |
 |---|---|---|---|
-| Качество | ✅ | `runs/2026-12-05_1940_step11-local-gate-r3` (локаль, гейт pass 8/8, `runs/last`), `runs/2026-12-05_1939_step11-cloud-gate-r2` (облако, гейт pass 8/8); красные для сравнения: `runs/2026-11-30_2235_local` (outcome 0.714, tool_hit 0.75), `runs/2026-11-30_2333_run` (0.571), `runs/ft1_20261203_005440_last` (tool_hit 0.75), `runs/2026-12-05_1855_step11-silent-break-r2` (tool_hit 0.8), `runs/2026-12-05_1933_step11-served-mismatch` (fail по `served_model`) | Гейт зелёный на принятой конфигурации; облако проходит тот же гейт. Батарея `a0a1dfae588a` (сменилась: см. «Отступления», п. 5). Манифест теперь пишет, кто реально ответил (`served`), и гейт краснеет при расхождении с заявленным. |
+| Качество | ✅ | `runs/2026-12-05_1940_step11-local-gate-r3` (локаль, гейт pass 8/8), `runs/2026-12-05_1939_step11-cloud-gate-r2` (облако, гейт pass 8/8); красные для сравнения: `runs/2026-11-30_2235_local` (outcome 0.714, tool_hit 0.75), `runs/2026-11-30_2333_run` (0.571), `runs/ft1_20261203_005440_last` (tool_hit 0.75), `runs/2026-12-05_1855_step11-silent-break-r2` (tool_hit 0.8), `runs/2026-12-05_1933_step11-served-mismatch` (fail по `served_model`) | Гейт зелёный на принятой конфигурации; облако проходит тот же гейт. Батарея `a0a1dfae588a` (сменилась: см. «Отступления», п. 5). Манифест теперь пишет, кто реально ответил (`served`), и гейт краснеет при расхождении с заявленным. |
 | Латентность | ✅ | `runs/bench/ft2-local.json`, `runs/bench/deepseek-cloud.json`, `docs/benchmarks.md` | TTFT p50/p95: `ft2` 0.089/0.093 с, 83.36 ток/с; DeepSeek 0.512/0.540 с, 133.92 ток/с. Конфигурация (модель, цены, параметры) с замера не менялась — не перемеряли. Ограничения bench — в `docs/benchmarks.md`. |
 | Стоимость | ✅ | `docs/economics.md` (блоки `metrics`, `tco`) | 40000 диалогов/мес: облако 3628, локаль 4303, гибрид 4279 ₽/мес; break-even 48259 диалогов/мес. |
 | Безопасность | ✅ | `runs/2026-12-05_1813_step11-attack-local`; `scripts/run_scenarios.py 70 72` 2/2; матрица 12/12; `runs/logs/step11_failclosed.log`; `runs/logs/step11_pii_log.log`, `runs/logs/step11_api_anonymizer.log` | Атака батареи → `refusal`; `70_chat_injection`, `72_kb_injection` зелёные, моки не менялись. Guardrail down: **действие** («заблокируй карту 4417») → отказ, карта `active`, карточки нет, в аудите `guardrail_degraded` → `block_card denied (pdp Prepare guard_not_ok)`; чтение при down продолжается — так задан контур (`app/orchestrator.py`). `/admin/up` возвращает карточку. PII: `pii_check` 15/15 + 15/15; в логе обёртки `[PHONE]`/`[EMAIL]`/`[CARD]`, сырых 0, маска `•4417` сохранена, ответ без `error`. |
@@ -60,7 +60,7 @@
 | `python tests/smoke.py` (все группы) | **110/110** | 2026-12-05 19:41, после всех правок |
 | матрица диалогов `scripts/run_scenarios.py` | **12/12** | 2026-12-05 19:41 |
 | `pytest evals` | 3 passed (в т.ч. 2 новых теста `served_model`) | 2026-12-05 19:41 |
-| `make gate` (локаль, штатный порядок) | pass 8/8, `runs/last` = `2026-12-05_1940_step11-local-gate-r3` | 2026-12-05 19:40 |
+| `make gate` (локаль, штатный порядок) | pass 8/8, прогон `runs/2026-12-05_1940_step11-local-gate-r3` | 2026-12-05 19:40 |
 | гейт на облаке | pass 8/8, `2026-12-05_1939_step11-cloud-gate-r2` | 2026-12-05 19:39 |
 | `make verify` (`check_version`) | зелёный: выпущено `v0.5` = крутится `v0.5` (`runs/logs/step11_final.log`) | 2026-12-05 19:41 |
 
