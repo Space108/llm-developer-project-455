@@ -106,9 +106,17 @@ def main() -> None:
     # 4. ответы подписаны выпущенной версией: последний вызов модели в llm_calls
     from core import db
 
-    last = db.fetchone("select model_version, provider from llm_calls order by id desc limit 1")
+    # провайдер выпущенной версии: в гибриде последним мог быть вызов другого провайдера
+    # (облако не несёт model_version локали) — это не поломка версии
+    release_provider = (release.get("provider") or {}).get("name", "")
+    last = db.fetchone(
+        "select model_version, provider from llm_calls where provider = %s order by id desc limit 1",
+        (release_provider,),
+    ) if release_provider else db.fetchone(
+        "select model_version, provider from llm_calls order by id desc limit 1")
     if last is None:
-        check("llm_calls_model_version", False, "в llm_calls нет вызовов: прогоните smoke-батарею")
+        check("llm_calls_model_version", False,
+              f"в llm_calls нет вызовов провайдера {release_provider or '?'}: прогоните smoke-батарею")
     else:
         check("llm_calls_model_version", last["model_version"] == current,
               f"llm_calls: {last['model_version'] or '(пусто)'} через {last['provider']}, current {current}")
