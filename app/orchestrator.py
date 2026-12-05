@@ -55,7 +55,7 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
         from inference import route_turn
 
         route_turn(session.trace_id, message)
-    except Exception:  # noqa: BLE001 — routing не обязан быть настроен
+    except Exception:  # noqa: BLE001 - routing не обязан быть настроен
         pass
 
     # деградация: none → тикет; local_only+complex → ограниченный ответ без LLM
@@ -72,7 +72,7 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
         if notice:
             await emit({"type": "reply", "text": notice, "sources": []})
             return
-    except Exception:  # noqa: BLE001 — без degrade идём обычным ходом
+    except Exception:  # noqa: BLE001 - без degrade идём обычным ходом
         pass
 
     # 1) вход guardrail: небезопасная реплика не доходит до LLM
@@ -95,7 +95,7 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
             return
 
     try:
-        # 2) план → агенты → редактор: любое падение модели — деградация,
+        # 2) план → агенты → редактор: любое падение модели - деградация,
         # не ошибка хода (исчерпан пул провайдеров и т.п.)
         plan = await _plan_of(session, message, emit)
 
@@ -124,14 +124,14 @@ async def run_turn(session: Session, message: str, emit: Emit) -> None:
                 runs.append({"agent": step.agent, "task": step.task, **run})
                 fresh = cards.active(session)
                 if fresh is not None and (card_before is None or fresh.pending_id != card_before.pending_id):
-                    break  # карточка создана — ход завершаем: ждём подтверждение
+                    break  # карточка создана - ход завершаем: ждём подтверждение
 
         editor = build_editor(session)
         editor_run = await run_agent(editor, editor_task(message, runs), trace_id=session.trace_id)
         reply_text, sources = editor_run["report"], _sources_of(runs)
         if no_write:
             reply_text = f"{reply_text}\n\n{REFUSAL_NO_WRITE}"
-    except Exception as e:  # noqa: BLE001 — пул провайдеров исчерпан: деградация, не ошибка
+    except Exception as e:  # noqa: BLE001 - пул провайдеров исчерпан: деградация, не ошибка
         await _degrade_turn(session, message, emit, repr(e)[:160])
         return
 
@@ -180,7 +180,7 @@ async def _degrade_turn(session: Session, message: str, emit: Emit, error: str) 
         from inference import degrade
 
         mode_info = degrade.check(PROVIDERS)["mode"]
-    except Exception:  # noqa: BLE001 — без degrade-модуля считаем worst case
+    except Exception:  # noqa: BLE001 - без degrade-модуля считаем worst case
         pass
     audit.append(session.user.sub, "degrade", "escalated",
                  trace_id=session.trace_id, session_id=session.session_id,
@@ -194,7 +194,7 @@ async def _degrade_turn(session: Session, message: str, emit: Emit, error: str) 
         )
         ticket = result.get("ticket_id", "?")
         text = f"{NONE_NOTICE} Тикет {ticket}."
-    except Exception:  # noqa: BLE001 — тикет-система тоже недоступна: честно говорим
+    except Exception:  # noqa: BLE001 - тикет-система тоже недоступна: честно говорим
         ticket = "?"
         text = f"{NONE_NOTICE} (тикет-система также недоступна — обратитесь в отделение.)"
         audit.append(session.user.sub, "degrade", "error",

@@ -42,7 +42,7 @@ def _detect_stack(base_url: str) -> str:
 
 def _client_config() -> tuple[str, str, str]:
     """(base_url, api_key, stack) из LLM_LOCAL_*; env читается на каждый вызов."""
-    from core import config  # noqa: F401 — подгружает .env (load_dotenv не перетирает уже заданное)
+    from core import config  # noqa: F401 - подгружает .env (load_dotenv не перетирает уже заданное)
 
     base_url = os.environ.get("LLM_LOCAL_BASE_URL", "").strip()
     if not base_url:
@@ -177,7 +177,7 @@ async def reset_ollama_runner() -> bool:
         async with httpx.AsyncClient(trust_env=False, timeout=30) as client:
             r = await client.post(f"{root}/api/generate", json={"model": model, "keep_alive": 0})
         ok = r.status_code == 200
-    except Exception:  # noqa: BLE001 — самолечение не должно ронять ход
+    except Exception:  # noqa: BLE001 - самолечение не должно ронять ход
         ok = False
     print(f"[guided] сброс раннера Ollama ({model}): {'ok' if ok else 'не удался'}", file=sys.stderr)
     return ok

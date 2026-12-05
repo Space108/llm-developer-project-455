@@ -25,7 +25,7 @@ asyncio.run(main())
 r = db.fetchone("select provider, model_version from llm_calls order by id desc limit 1")
 print("последний вызов теперь:", dict(r))
 PY
-echo "######## возврат стенда из .env и check_version БЕЗ батареи (последний вызов — облачный)"
+echo "######## возврат стенда из .env и check_version БЕЗ батареи (последний вызов - облачный)"
 bash runs/_start_stand.sh 2>&1 | tail -1
 python -m scripts.check_version --skip-battery 2>&1 | tail -9
 echo "VERIFY_EXIT:${PIPESTATUS[0]}"

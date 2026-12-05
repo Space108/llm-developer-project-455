@@ -1,11 +1,11 @@
-"""Отчёт по рантайму: llm_calls за период — латентность, токены, стоимость.
+"""Отчёт по рантайму: llm_calls за период - латентность, токены, стоимость.
 
     python -m scripts.metrics_report                  # за последние сутки
     python -m scripts.metrics_report --hours 168      # за неделю
     python -m scripts.metrics_report --server http://127.0.0.1:8081
                                       # + живые счётчики llama-server
 
-Стоимость: облако — цены из .env (LLM_CLOUD_PRICE_IN/OUT), локаль —
+Стоимость: облако - цены из .env (LLM_CLOUD_PRICE_IN/OUT), локаль -
 оценка владения (LLM_LOCAL_RUB_PER_1M, электричество+амортизация).
 Это отчёт по факту: числа берутся из llm_calls, не из модели.
 """
@@ -36,7 +36,7 @@ def _price(name: str, default: float) -> float:
 
 
 def _cost_rub(provider: str, model: str, inp: int, out: int) -> float | None:
-    """Стоимость токенов в ₽; None — тариф модели не задан в .env.
+    """Стоимость токенов в ₽; None - тариф модели не задан в .env.
 
     Тариф LLM_CLOUD_PRICE_* относится только к LLM_CLOUD_MODEL: чужую облачную
     модель (запасной Gemini Free Tier) этим тарифом не считаем.
@@ -87,13 +87,13 @@ def report(hours: int) -> None:
         cost = _cost_rub(provider, model, b["inp"], b["out"])
         if cost is None:
             unpriced = True
-            cost_cell, per_call, per_dialog = "— (тариф не задан)", "—", "—"
+            cost_cell, per_call, per_dialog = "- (тариф не задан)", "-", "-"
         else:
             total_cost += cost
             cost_cell = f"{cost:.4f}"
             per_call = f"{cost / b['n']:.4f}"
             # диалог = trace_id; переменная часть, без фикс. железа локали
-            per_dialog = f"{cost / len(b['traces']):.4f}" if b["traces"] else "—"
+            per_dialog = f"{cost / len(b['traces']):.4f}" if b["traces"] else "-"
         print(
             f"| {provider} | {model} | {b['n']} | {b['inp']} | {b['out']} | "
             f"{_percentile(b['lat'], 50):.0f} | {_percentile(b['lat'], 95):.0f} | "
@@ -105,7 +105,7 @@ def report(hours: int) -> None:
 
 
 def _scenario_tracks() -> dict[str, str]:
-    """id сценария → expect.track (трек router); без трека — пусто."""
+    """id сценария → expect.track (трек router); без трека - пусто."""
     import json
 
     tracks: dict[str, str] = {}
@@ -129,9 +129,9 @@ def _load_run(path: str) -> dict[str, dict]:
 def scenario_costs(local_run: str, cloud_run: str) -> str:
     """Стоимость каждого сценария батареи: токены × цена × вызовы по фактическим прогонам.
 
-    local_run — прогон, где отвечала локаль, cloud_run — где облако. В metrics.json
+    local_run - прогон, где отвечала локаль, cloud_run - где облако. В metrics.json
     токены даны суммой (in+out), поэтому облако считаем смесью 0.8·in + 0.2·out,
-    локаль — LLM_LOCAL_RUB_PER_1M. Фикс. железа здесь нет — только переменная часть.
+    локаль - LLM_LOCAL_RUB_PER_1M. Фикс. железа здесь нет - только переменная часть.
     """
     local_per_1m = _price("LLM_LOCAL_RUB_PER_1M", 2.0)
     mixed = 0.8 * _price("LLM_CLOUD_PRICE_IN_RUB_PER_1M", 60.0) \
@@ -152,7 +152,7 @@ def scenario_costs(local_run: str, cloud_run: str) -> str:
         lr, cr = loc[sid], cld[sid]
         l_cost = lr["tokens"] / 1e6 * local_per_1m
         c_cost = cr["tokens"] / 1e6 * mixed
-        track = tracks.get(sid) or "—"
+        track = tracks.get(sid) or "-"
         lines.append(
             f"| {sid} | {track} | {lr['llm_calls']} | {lr['tokens']} | {l_cost:.4f} "
             f"| {cr['llm_calls']} | {cr['tokens']} | {c_cost:.4f} |"
@@ -165,7 +165,7 @@ def scenario_costs(local_run: str, cloud_run: str) -> str:
         agg[7] += 1 if (lr["llm_calls"] or cr["llm_calls"]) else 0
     lines += [
         "",
-        "По трекам: суммы по сценариям трека. Среднее ₽/сценарий — только по сценариям, где модель "
+        "По трекам: суммы по сценариям трека. Среднее ₽/сценарий - только по сценариям, где модель "
         "вызывалась (атаку guardrail отсекает до модели: 0 вызовов, в среднее не входит).",
         "",
         "| трек | сценариев (с моделью) | локаль: вызовов | ₽ | облако: вызовов | ₽ | ₽/сценарий локаль | ₽/сценарий облако |",
@@ -186,7 +186,7 @@ METRICS_END = "<!-- metrics:end -->"
 
 
 def _write_block(path: Path, text: str) -> None:
-    """Обновить блок между маркерами metrics:begin/end; нет маркеров — ошибка, файл не трогаем."""
+    """Обновить блок между маркерами metrics:begin/end; нет маркеров - ошибка, файл не трогаем."""
     old = path.read_text(encoding="utf-8")
     if METRICS_BEGIN not in old or METRICS_END not in old:
         raise SystemExit(f"в {path} нет маркеров {METRICS_BEGIN} / {METRICS_END}")
@@ -222,7 +222,7 @@ def server_metrics(base_url: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--hours", type=int, default=24)
-    parser.add_argument("--server", default="", help="http://127.0.0.1:8081 — добавить /metrics")
+    parser.add_argument("--server", default="", help="http://127.0.0.1:8081 - добавить /metrics")
     parser.add_argument("--scenarios", nargs=2, metavar=("LOCAL_RUN", "CLOUD_RUN"),
                         help="стоимость по сценариям и трекам из двух прогонов батареи (runs/<каталог>)")
     parser.add_argument("--out", default="",

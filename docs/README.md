@@ -4,10 +4,13 @@
 
 ## Быстрый старт
 
+Полный путь с пояснениями, `.env` и проверкой живости - в [корневом README](../README.md#установка). Коротко:
+
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.12 -m venv .venv && source .venv/bin/activate
 cp .env.example .env            # заполнить провайдеров модели
-make infra && make migrate && make seed
+make infra                      # Postgres в Docker
+make setup                      # зависимости + миграции + демо-данные (так готовит базу автопроверка)
 make stand                      # терминал 1: стенд :8100
 make pdp                        # терминал 2
 make guardrail                  # терминал 3

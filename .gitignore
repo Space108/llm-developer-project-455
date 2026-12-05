@@ -5,7 +5,10 @@ __pycache__/
 audit.jsonl
 policy_decisions.jsonl
 nohup.out
-models/
+# Веса (~5 ГБ) не в git; Modelfile и инструкции — да
+models/*.gguf
+models/*.bin
+models/*.safetensors
 versions.local.json
 # копия последнего прогона: её перезаписывает каждый make eval, история лежит в runs/<дата_метка>/
 runs/last/

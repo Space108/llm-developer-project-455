@@ -25,7 +25,7 @@ _PROBE_TIMEOUT_SEC = 3.0
 _CACHE_TTL_SEC = 20.0
 # url → (alive, expires_at monotonic)
 _ALIVE_CACHE: dict[str, tuple[bool, float]] = {}
-# набор URL последнего check — смена пула сбрасывает кэш
+# набор URL последнего check - смена пула сбрасывает кэш
 _POOL_URLS: frozenset[str] = frozenset()
 
 _LOCAL_ONLY_COMPLEX = (
@@ -59,7 +59,7 @@ def _probe(url: str) -> bool:
         with httpx.Client(trust_env=False, timeout=_PROBE_TIMEOUT_SEC) as client:
             client.get(f"{url}/models")
         alive = True  # любой HTTP-ответ: канал достигнут
-    except Exception:  # noqa: BLE001 — мёртвый порт / таймаут = недоступен
+    except Exception:  # noqa: BLE001 - мёртвый порт / таймаут = недоступен
         alive = False
     _ALIVE_CACHE[url] = (alive, now + _CACHE_TTL_SEC)
     return alive

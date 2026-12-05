@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from core import db
 
-# manifest.date — локальное время МСК (UTC+3); ts в БД — UTC
+# manifest.date - локальное время МСК (UTC+3); ts в БД - UTC
 for run in ("2026-12-05_1917_step11-cloud-gate", "2026-12-05_1918_step11-local-gate"):
     base = ROOT / "runs" / run
     m = json.loads((base / "manifest.json").read_text(encoding="utf-8"))

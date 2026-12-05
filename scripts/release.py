@@ -4,14 +4,14 @@
     python -m scripts.release v0.2 --local --launch-args="--threads 8" --notes "Qwen3-8B Q4_K_M, iter 3"
 
 Required check без CI: release проверяет чистый git (кроме runs/) и зелёный
-runs/last на текущем rev — красный прогон блокирует выпуск. Каталог прогона
+runs/last на текущем rev - красный прогон блокирует выпуск. Каталог прогона
 runs/<дата_метка> уходит в коммит выпуска вместе с versions.json, поэтому
 выпуск сдвигает HEAD и следующей версии нужен новый прогон. Локальную версию
 подтверждает только прогон, в котором отвечала локаль: она голова пула или
 её выбирает router. Для локальных версий
-считается sha256 GGUF (путь — LLM_LOCAL_MODEL_PATH) и запоминается
+считается sha256 GGUF (путь - LLM_LOCAL_MODEL_PATH) и запоминается
 команда запуска. Локальные версии прогоняют smoke-батарею после подъёма
-(check_version.py), облачные — включаются в пул как baseline.
+(check_version.py), облачные - включаются в пул как baseline.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import config  # noqa: E402  — загружает .env, как у бэкенда
+from core import config  # noqa: E402  - загружает .env, как у бэкенда
 VERSIONS_FILE = ROOT / "versions.json"
 RUNS_LAST = ROOT / "runs" / "last"
 

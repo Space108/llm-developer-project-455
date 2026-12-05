@@ -9,7 +9,7 @@ echo "######## unit: pytest evals -m gate (3 новых теста + last)"
 python -m pytest evals/test_gate.py -q 2>&1 | tail -6
 echo
 echo "######## A: раннер LLM_LOCAL_MODEL=qwen3:8b против api на ft2 (ждём FAIL served_model)"
-LLM_LOCAL_MODEL=qwen3:8b python -m evals.run_evals --only read_balance refuse_foreign --gate --label step11-served-mismatch --notes "step11: раннер qwen3:8b, api ft2 — гейт обязан красить" 2>&1 | tail -16
+LLM_LOCAL_MODEL=qwen3:8b python -m evals.run_evals --only read_balance refuse_foreign --gate --label step11-served-mismatch --notes "step11: раннер qwen3:8b, api ft2 - гейт обязан красить" 2>&1 | tail -16
 echo "GATE_A_EXIT:${PIPESTATUS[0]}"
 echo
 echo "######## B: штатный прогон (ждём pass и ok served_model)"

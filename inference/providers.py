@@ -96,7 +96,7 @@ def _make_client(name: str, base_url: str, api_key: str):
     client = AsyncOpenAI(
         base_url=base_url,
         api_key=api_key or "none",
-        max_retries=0,  # ретрай — на уровне пула (следующий провайдер), не внутри клиента
+        max_retries=0,  # ретрай - на уровне пула (следующий провайдер), не внутри клиента
         http_client=httpx.AsyncClient(
             trust_env=False,
             # connect короткий: в WSL2 mirrored мёртвый порт не отказывает сразу, а висит ~130с
@@ -116,7 +116,7 @@ def _make_client(name: str, base_url: str, api_key: str):
 
 def setup_pool() -> list[Provider]:
     """Собрать пул из .env в порядке LLM_PROVIDER_ORDER (список PROVIDERS меняется на месте)."""
-    try:  # трейсы Agents SDK по умолчанию уходят во внешний сервис — модельный слой их не шлёт
+    try:  # трейсы Agents SDK по умолчанию уходят во внешний сервис - модельный слой их не шлёт
         from agents import set_tracing_disabled
 
         set_tracing_disabled(True)
@@ -208,7 +208,7 @@ def route_turn(trace_id: str, message: str) -> str:
     elif mode == "prompt":
         try:
             track = _classify_prompt_sync(message)
-        except Exception:  # noqa: BLE001 — routing не роняет ход
+        except Exception:  # noqa: BLE001 - routing не роняет ход
             track = classify(message)
     else:
         track = classify(message)
@@ -298,7 +298,7 @@ async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tu
         model = OpenAIChatCompletionsModel(model=provider.model, openai_client=provider.client)
         try:
             result = await Runner.run(dataclasses.replace(agent, model=model), run_input)
-        except Exception as exc:  # noqa: BLE001 — решаем ниже: ретрай или ошибка вызова
+        except Exception as exc:  # noqa: BLE001 - решаем ниже: ретрай или ошибка вызова
             if provider.name == "local" and not healed and _healable(exc):
                 from inference.guided import reset_ollama_runner
 
@@ -320,7 +320,7 @@ async def run(agent, run_input, *, trace_id: str = "", agent_id: str = "") -> tu
             print(f"[providers] {provider.name} отказал ({type(exc).__name__}) → кулдаун "
                   f"{_cooldown_sec():.0f}с, пробую следующий", file=sys.stderr)
             continue
-        _bind(trace_id, provider)  # ход переехал на фактического — дальше живёт на нём
+        _bind(trace_id, provider)  # ход переехал на фактического - дальше живёт на нём
         return result, provider
     failed = cooled or [p.name for p in PROVIDERS]
     raise RuntimeError(f"все провайдеры пула отказали: {failed}") from last_exc

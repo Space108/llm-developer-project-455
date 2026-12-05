@@ -60,7 +60,7 @@ thr = json.loads((ROOT / "evals" / "thresholds.json").read_text(encoding="utf-8"
 base = thr.get("baseline_run", "")
 check("2", "baseline_run из thresholds.json лежит в runs/ и в git", bool(base) and tracked(f"runs/{base}"), base)
 bm = json.loads((ROOT / "runs" / base / "manifest.json").read_text(encoding="utf-8")) if base else {}
-check("2", "baseline — облачный, с манифестом", (bm.get("provider") or {}).get("name") == "cloud", str(bm.get("provider")))
+check("2", "baseline - облачный, с манифестом", (bm.get("provider") or {}).get("name") == "cloud", str(bm.get("provider")))
 manifests = [t for t in TRACKED if re.fullmatch(r"runs/[^/]+/manifest\.json", t)]
 prov = {}
 for m in manifests:
@@ -85,7 +85,7 @@ for name, rel in ver["releases"].items():
     run = rel.get("run", "")
     ok_run = tracked(run)
     vd = check_thresholds(ROOT / run)["verdict"] if ok_run and (ROOT / run / "metrics.json").exists() else "нет"
-    # тег на зелёном прогоне: прогон версии прошёл гейт; кандидат/baseline — как зафиксировано
+    # тег на зелёном прогоне: прогон версии прошёл гейт; кандидат/baseline - как зафиксировано
     check("3", f"{name}: прогон-доказательство в git, гейт pass", ok_run and vd == "pass", f"{run} → {vd}")
 check("3", "теги v0.* стоят", len(tags) >= 1, ",".join(sorted(tags)))
 cur = ver["current"]

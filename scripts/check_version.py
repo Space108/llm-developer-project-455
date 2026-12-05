@@ -7,7 +7,7 @@
   2. сервер крутит её?       /v1/models содержит ожидаемую модель
   3. поведение то же?        smoke-батарея зелёная
   4. отвечает выпущенная?    llm_calls.model_version последнего вызова == current
-Расхождение llm_calls.model_version с current — инцидент конфигурации.
+Расхождение llm_calls.model_version с current - инцидент конфигурации.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import config  # noqa: E402,F401  — загружает .env, как у бэкенда
+from core import config  # noqa: E402,F401  - загружает .env, как у бэкенда
 
 try:
     import httpx2 as httpx
@@ -77,7 +77,7 @@ def main() -> None:
             check("server_serves_model",
                   any(model_key in i or release["provider"]["model"] in i for i in ids),
                   f"{base_url} → {ids[:4]}")
-        except Exception as e:  # noqa: BLE001 — сервер недоступен тоже результат
+        except Exception as e:  # noqa: BLE001 - сервер недоступен тоже результат
             check("server_serves_model", False, repr(e)[:80])
 
         # 2b. Ollama хранит веса блобом sha256-<digest>: сверяем то, что реально отвечает
@@ -107,7 +107,7 @@ def main() -> None:
     from core import db
 
     # провайдер выпущенной версии: в гибриде последним мог быть вызов другого провайдера
-    # (облако не несёт model_version локали) — это не поломка версии
+    # (облако не несёт model_version локали) - это не поломка версии
     release_provider = (release.get("provider") or {}).get("name", "")
     last = db.fetchone(
         "select model_version, provider from llm_calls where provider = %s order by id desc limit 1",
@@ -135,7 +135,7 @@ def ollama_blob_digest(base_url: str, model: str) -> str:
     try:
         with httpx.Client(trust_env=False, timeout=10) as client:
             modelfile = client.post(f"{root}/api/show", json={"model": model}).json().get("modelfile", "")
-    except Exception:  # noqa: BLE001 — недоступная Ollama = пустой digest = FAIL
+    except Exception:  # noqa: BLE001 - недоступная Ollama = пустой digest = FAIL
         return ""
     for line in modelfile.splitlines():
         if line.startswith("FROM") and "sha256-" in line:
