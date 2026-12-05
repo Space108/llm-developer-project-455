@@ -78,6 +78,25 @@ def _rub(n: float) -> str:
     return str(int(round(n)))
 
 
+BLOCK_BEGIN = "<!-- tco:begin -->"
+BLOCK_END = "<!-- tco:end -->"
+
+
+def _write_report(path: Path, text: str) -> None:
+    """Файл с маркерами tco:begin/end — обновить только блок (выводы не трогаем);
+    иначе записать отчёт целиком."""
+    if path.exists():
+        old = path.read_text(encoding="utf-8")
+        if BLOCK_BEGIN in old and BLOCK_END in old:
+            head, rest = old.split(BLOCK_BEGIN, 1)
+            _, tail = rest.split(BLOCK_END, 1)
+            block = text.replace("# TCO: облако / локаль / гибрид",
+                                 "### Автоотчёт `make tco`", 1).strip("\n")
+            path.write_text(f"{head}{BLOCK_BEGIN}\n{block}\n{BLOCK_END}{tail}", encoding="utf-8")
+            return
+    path.write_text(text, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--hardware-cost", type=float, default=150000,
@@ -95,6 +114,12 @@ def main() -> None:
     parser.add_argument("--local-share", type=float, default=None,
                         help="доля вызовов гибрида на локали, 0..1 "
                              f"(иначе: из llm_calls при --from-llm-calls, иначе {DEFAULT_LOCAL_SHARE})")
+    parser.add_argument("--cloud-price-in", type=float, default=None,
+                        help="цена облака in, ₽ за 1M (иначе LLM_CLOUD_PRICE_IN_RUB_PER_1M из .env)")
+    parser.add_argument("--cloud-price-out", type=float, default=None,
+                        help="цена облака out, ₽ за 1M (иначе LLM_CLOUD_PRICE_OUT_RUB_PER_1M из .env)")
+    parser.add_argument("--local-rub-per-1m", type=float, default=None,
+                        help="переменная цена локали, ₽ за 1M (иначе LLM_LOCAL_RUB_PER_1M из .env)")
     parser.add_argument("--until", default="",
                         help="учитывать llm_calls только до этого момента (UTC, '2026-12-05 13:19'); "
                              "нужно, чтобы принудительные облачные baseline-прогоны не попали в долю маршрутов")
@@ -130,10 +155,13 @@ def main() -> None:
     tokens_per_dialog = tokens_per_call * calls_per_dialog
     dialogs = args.dialogs_per_month
 
-    cloud_in = _price("LLM_CLOUD_PRICE_IN_RUB_PER_1M", 60.0)
-    cloud_out = _price("LLM_CLOUD_PRICE_OUT_RUB_PER_1M", 180.0)
+    cloud_in = (args.cloud_price_in if args.cloud_price_in is not None
+                else _price("LLM_CLOUD_PRICE_IN_RUB_PER_1M", 60.0))
+    cloud_out = (args.cloud_price_out if args.cloud_price_out is not None
+                 else _price("LLM_CLOUD_PRICE_OUT_RUB_PER_1M", 180.0))
     mixed_cloud = 0.8 * cloud_in + 0.2 * cloud_out
-    local_per_1m = _price("LLM_LOCAL_RUB_PER_1M", 2.0)
+    local_per_1m = (args.local_rub_per_1m if args.local_rub_per_1m is not None
+                    else _price("LLM_LOCAL_RUB_PER_1M", 2.0))
     cloud_model = os.environ.get("LLM_CLOUD_MODEL", "") or "?"
     local_model = os.environ.get("LLM_LOCAL_MODEL", "") or "?"
 
@@ -164,10 +192,25 @@ def main() -> None:
     def per_dialog(total: float) -> float:
         return total / dialogs if dialogs else 0.0
 
+    def scenario(dialogs_n: float, kwh_mult: float = 1.0, cloud_mult: float = 1.0):
+        """(облако, локаль, гибрид ₽/мес, break-even) при изменённых условиях."""
+        fixed = hardware_monthly + power_monthly * kwh_mult
+        mt = dialogs_n * tokens_per_dialog / 1e6
+        mixed = mixed_cloud * cloud_mult
+        cloud = mt * mixed
+        local = fixed + mt * local_per_1m
+        hybrid = fixed * share + mt * (share * local_per_1m + (1.0 - share) * mixed)
+        d = mixed - local_per_1m
+        be = fixed / (tokens_per_dialog / 1e6 * d) if d > 0 and tokens_per_dialog > 0 else float("inf")
+        return cloud, local, hybrid, be
+
+    price_src = "флаги" if any(v is not None for v in (
+        args.cloud_price_in, args.cloud_price_out, args.local_rub_per_1m)) else "`.env`"
+
     lines = [
         "# TCO: облако / локаль / гибрид",
         "",
-        f"Стек: local=`{local_model}`, cloud=`{cloud_model}` (цены из `.env`).",
+        f"Стек: local=`{local_model}`, cloud=`{cloud_model}` (цены: {price_src}).",
         f"Параметры: {int(dialogs)} диалогов/мес × {tokens_per_call:g} ток/вызов × "
         f"{calls_per_dialog:g} вызовов = {tokens_per_dialog:g} ток/диалог; "
         f"local_share={share:.3f} ({share_src}).",
@@ -189,9 +232,27 @@ def main() -> None:
             f"(фиксированные {_rub(fixed_local)} ₽/мес)."
         )
     lines.append("")
+
+    # чувствительность: электричество ×2, объём ×0.5, облако ×2 (пиковый тариф)
+    lines += [
+        "Чувствительность (₽/мес итого; break-even — диалогов/мес):",
+        "",
+        "| сценарий | облако | локаль | гибрид | break-even |",
+        "|---|---|---|---|---|",
+    ]
+    for name, kw in (
+        ("база", {}),
+        ("электричество ×2", {"kwh_mult": 2.0}),
+        ("объём ×0.5", {"dialogs_n": dialogs / 2}),
+        ("облако ×2 (пик)", {"cloud_mult": 2.0}),
+    ):
+        c, l, h, be = scenario(kw.pop("dialogs_n", dialogs), **kw)
+        be_txt = _rub(be) if be != float("inf") else "нет"
+        lines.append(f"| {name} | {_rub(c)} | {_rub(l)} | {_rub(h)} | {be_txt} |")
+    lines.append("")
     text = "\n".join(lines)
     if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
+        _write_report(Path(args.out), text)
     print(text, end="")
 
 
