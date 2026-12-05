@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-04T23:26:48",
+  "git_rev": "33fae6f",
+  "battery_version": "c69931603d42",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "rule"
+  },
+  "model_version": "",
+  "label": "step7-route-rule",
+  "notes": "step7 routing_mode=rule",
+  "run": "2026-12-04_2326_step7-route-rule"
+}

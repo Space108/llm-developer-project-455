@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-05T20:17:47",
+  "git_rev": "21d80bf",
+  "battery_version": "a0a1dfae588a",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.5",
+  "label": "step11-prepush-gate",
+  "notes": "step11: перед push feature/acceptance",
+  "run": "2026-12-05_2017_step11-prepush-gate",
+  "served": [
+    {
+      "provider": "local",
+      "model": "bank-qwen3:ft2",
+      "calls": 18
+    },
+    {
+      "provider": "cloud",
+      "model": "deepseek-flash",
+      "calls": 4
+    }
+  ],
+  "served_mismatch": []
+}

@@ -1,6 +1,6 @@
 """Контролируемая деградация: отказ провайдера — режим, а не ошибка.
 
-TODO(гибрид): check(providers) → {"mode": ok|local_only|cloud_only|none}
+Контракт (шаг «гибрид»): check(providers) → {"mode": ok|local_only|cloud_only|none}
   живость — дешёвая проба /v1/models с таймаутом ~3с, кэш на ~20с;
   notice_for(mode, track) → текст для клиента ('' — штатный маршрут);
   NONE_NOTICE — текст для режима none, его импортирует оркестратор.

@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-04T00:12:16",
+  "git_rev": "5d001d7",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.0,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "ft2-nothink-stub-1",
+  "notes": "",
+  "run": "2026-12-04_0012_ft2-nothink-stub-1"
+}

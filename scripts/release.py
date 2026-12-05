@@ -60,7 +60,7 @@ def run_of_last() -> str:
 def run_is_green_and_current() -> tuple[bool, str]:
     """runs/last зелёный и снят на текущем git rev?
 
-    TODO(выпуск): прочитайте runs/last/manifest.json и runs/last/metrics.json.
+    Контракт (шаг «выпуск»): прочитайте runs/last/manifest.json и runs/last/metrics.json.
     Верните (False, причина), если файлов нет, они не читаются, git_rev
     манифеста не равен git_rev(), в metrics нет outcome_pass или прогон
     не прошёл гейт. Гейт уже написан: evals.gate.check_thresholds(RUNS_LAST)
@@ -136,7 +136,7 @@ def inference_drift(recorded: dict, current: dict) -> list[str]:
 
 
 def sha256_of(path: Path) -> str:
-    """TODO(выпуск): sha256 файла в hex, чтение кусками, GGUF весит гигабайты."""
+    """sha256 файла в hex, чтение кусками, GGUF весит гигабайты."""
     h = hashlib.sha256()
     with path.open("rb") as f:
         while chunk := f.read(1024 * 1024):

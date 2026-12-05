@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-03T23:58:53",
+  "git_rev": "5d001d7",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "local",
+    "model": "bank-qwen3:ft2"
+  },
+  "inference": {
+    "temperature": 0.0,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "ft2b",
+  "notes": "",
+  "run": "2026-12-03_2358_ft2b"
+}

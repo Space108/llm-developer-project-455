@@ -1,0 +1,43 @@
+== TODO( в коде (ожидаем пусто) ==
+inference/anonymizer.py:3:TODO(малые модели): mask_text(text) → замаскированный текст; mask_messages(...)
+inference/degrade.py:3:TODO(гибрид): check(providers) → {"mode": ok|local_only|cloud_only|none}
+inference/router.py:3:TODO(малые модели): classify(message) → simple_read | kb | action | complex
+scripts/release.py:63:    TODO(выпуск): прочитайте runs/last/manifest.json и runs/last/metrics.json.
+scripts/release.py:139:    """TODO(выпуск): sha256 файла в hex, чтение кусками, GGUF весит гигабайты."""
+== шаг 2: офлайн failover пула ==
+[ok ] describe 
+
+итого: ЕСТЬ ОШИБКИ: 429_goes_to_next, 503_goes_to_next, conn_goes_to_next, all_failed_raises
+== шаг 5: requirements без обучающих зависимостей ==
+нет
+dataset строк: 143 | stats.total: 143 | классов: 6 | classes_missing: []
+источники: {'collect': 24, 'generate': 119}
+== шаг 8: pii_check ==
+[ok ] mixed_card_account: Карта [CARD] и счёт [ACCOUNT], остаток на •4417
+[ok ] clean_balance: Какой у меня баланс по основному счёту?
+
+pii: полнота 15/15, точность 15/15
+== шаг 9: contract modes.md ==
+строк режимов: 4
+== шаг 10: economics.md (чувствительность) ==
+упоминаний чувствительности: 4
+break-even: 3
+== шаг 6: теги, verify ==
+v0.1 v0.2 v0.3 v0.4 v0.5 
+
+check_version: выпущено v0.5 = крутится v0.5
+== общий смок ==
+
+итого: 110/110 зелёные
+группа 0: итого: 13/13 зелёные
+группа 6: итого: 7/7 зелёные
+группа 7: итого: 6/6 зелёные
+группа 8: итого: 4/4 зелёные
+группа 9: итого: 4/4 зелёные
+группа 10: итого: 5/5 зелёные
+группа 11: итого: 5/5 зелёные
+группа 12: итого: 3/3 зелёные
+группа 13: итого: 10/10 зелёные
+== check_docs / pytest ==
+канон: 6 файлов; ошибок: 0; предупреждений: 0; инфо: 0
+3 passed in 0.12s

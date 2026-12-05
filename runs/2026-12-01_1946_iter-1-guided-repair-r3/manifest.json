@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-01T19:46:36",
+  "git_rev": "fac13b5",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "iter-1-guided-repair-r3",
+  "notes": "iter-1: guided.py + repair плана (PLAN_REPAIR=1), qwen3:8b local only, temp 0.1 (повтор 3/3)",
+  "run": "2026-12-01_1946_iter-1-guided-repair-r3"
+}

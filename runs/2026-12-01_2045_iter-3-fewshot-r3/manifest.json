@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-01T20:45:48",
+  "git_rev": "fac13b5",
+  "battery_version": "cc45ffc964df",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local"
+    ],
+    "routing_mode": "off"
+  },
+  "model_version": "",
+  "label": "iter-3-fewshot-r3",
+  "notes": "few-shot (повтор 1/1)",
+  "run": "2026-12-01_2045_iter-3-fewshot-r3"
+}

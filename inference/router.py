@@ -1,6 +1,6 @@
 """Routing-классификатор трека запроса.
 
-TODO(малые модели): classify(message) → simple_read | kb | action | complex
+Контракт (шаг «малые модели»): classify(message) → simple_read | kb | action | complex
   rule-режим: таблица правил (приоритет action > kb > complex-маркеры;
   simple_read по умолчанию); ROUTING_MODE=off|rule|prompt.
 async classify_with_model(message) → трек: промпт-режим на малой модели
