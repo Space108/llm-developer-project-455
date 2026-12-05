@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import config  # noqa: E402,F401  — загружает .env, как у бэкенда
+from core import config  # noqa: E402  — загружает .env, как у бэкенда
 VERSIONS_FILE = ROOT / "versions.json"
 RUNS_LAST = ROOT / "runs" / "last"
 
@@ -68,7 +68,32 @@ def run_is_green_and_current() -> tuple[bool, str]:
     (True, строка с outcome_pass). Причина печатается студенту, поэтому
     она называет, что сделать дальше.
     """
-    raise NotImplementedError("TODO(выпуск)")
+    manifest_path = RUNS_LAST / "manifest.json"
+    metrics_path = RUNS_LAST / "metrics.json"
+    if not manifest_path.is_file() or not metrics_path.is_file():
+        return False, "нет runs/last/manifest.json или metrics.json — прогоните батарею: make eval"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        metrics_raw = json.loads(metrics_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return False, f"runs/last не читается ({e}) — перезапустите батарею: make eval"
+    rev_now = git_rev()
+    rev_run = str(manifest.get("git_rev") or "")
+    if rev_run != rev_now:
+        return False, (
+            f"прогон снят на rev {rev_run or '?'} ≠ текущий {rev_now} — "
+            "закоммитьте и прогоните make eval заново"
+        )
+    metrics = metrics_raw.get("metrics") if isinstance(metrics_raw, dict) else None
+    if not isinstance(metrics, dict) or "outcome_pass" not in metrics:
+        return False, "в runs/last/metrics.json нет outcome_pass — перезапустите батарею: make eval"
+    from evals.gate import check_thresholds
+    gate = check_thresholds(RUNS_LAST)
+    if gate.get("verdict") != "pass":
+        failed = [line for line in gate.get("lines", []) if line.startswith("FAIL")]
+        detail = "; ".join(failed) if failed else "гейт fail"
+        return False, f"гейт красный: {detail} — почините и make eval"
+    return True, f"прогон зелёный: outcome_pass={metrics['outcome_pass']}"
 
 
 def local_run_problem() -> str:
@@ -85,9 +110,38 @@ def local_run_problem() -> str:
             "прогон локальной модели — LLM_PROVIDER_ORDER=local,cloud в .env, перезапуск api, make eval")
 
 
+def inference_params() -> dict:
+    """Параметры инференса из .env, которые входят в версию наравне с весами."""
+    order = [p.strip() for p in os.environ.get("LLM_PROVIDER_ORDER", "").split(",") if p.strip()]
+    return {
+        "temperature": config.LLM_TEMPERATURE,
+        "reasoning_effort": config.LLM_REASONING_EFFORT,
+        "provider_order": order,
+        "routing_mode": os.environ.get("ROUTING_MODE", "off"),
+        "local_stack": os.environ.get("LLM_LOCAL_STACK", ""),
+    }
+
+
+def inference_drift(recorded: dict, current: dict) -> list[str]:
+    """Расхождения текущего .env с параметрами версии; порядок пула сверяется по голове."""
+    drift = []
+    for key, want in recorded.items():
+        have = current.get(key)
+        if key == "provider_order":
+            want, have = (want or [""])[0], (have or [""])[0]
+            key = "provider_order[0]"
+        if have != want:
+            drift.append(f"{key}: {have!r} ≠ {want!r}")
+    return drift
+
+
 def sha256_of(path: Path) -> str:
     """TODO(выпуск): sha256 файла в hex, чтение кусками, GGUF весит гигабайты."""
-    raise NotImplementedError("TODO(выпуск)")
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1024 * 1024):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main() -> None:
@@ -123,6 +177,7 @@ def main() -> None:
         "run": run,
         "status": args.status,
         "notes": args.notes,
+        "inference": inference_params(),
     }
 
     if args.local:

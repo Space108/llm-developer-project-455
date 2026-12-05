@@ -138,5 +138,20 @@ $('form').onsubmit = e => {
   $('text').value = '';
   send(text);
 };
-$('user').onchange = () => { location.reload(); };
+
+// смена пользователя: новая сессия без reload (reload сбрасывал select на Анну)
+$('user').onchange = async () => {
+  if (busy) return;
+  sessionStorage.setItem('bank_user', $('user').value);
+  log.innerHTML = '';
+  sessionId = null;
+  $('text').disabled = true;
+  $('send').disabled = true;
+  await openSession();
+};
+
+const savedUser = sessionStorage.getItem('bank_user');
+if (savedUser && [...$('user').options].some(o => o.value === savedUser)) {
+  $('user').value = savedUser;
+}
 if (sessionId === null) openSession();
