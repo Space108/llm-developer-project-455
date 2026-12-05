@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-05T18:55:28",
+  "git_rev": "ee04548",
+  "battery_version": "93c14b9eaaf9",
+  "provider": {
+    "name": "local",
+    "model": "qwen3:8b"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "local",
+      "cloud",
+      "gemini"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "v0.5",
+  "label": "step11-silent-break-r2",
+  "notes": "step11: тихая поломка, api+runner LLM_LOCAL_MODEL=qwen3:8b вместо ft2",
+  "run": "2026-12-05_1855_step11-silent-break-r2"
+}

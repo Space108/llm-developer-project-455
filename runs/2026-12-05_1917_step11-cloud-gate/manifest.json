@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-05T19:17:40",
+  "git_rev": "77d69d2",
+  "battery_version": "93c14b9eaaf9",
+  "provider": {
+    "name": "cloud",
+    "model": "deepseek-flash"
+  },
+  "inference": {
+    "temperature": 0.1,
+    "seed": null,
+    "guided": false,
+    "provider_order": [
+      "cloud"
+    ],
+    "routing_mode": "prompt"
+  },
+  "model_version": "",
+  "label": "step11-cloud-gate",
+  "notes": "step11: provider_order=cloud, deepseek-flash, gate",
+  "run": "2026-12-05_1917_step11-cloud-gate"
+}

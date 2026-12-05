@@ -1,0 +1,9 @@
+admin/down: 200 {"available":false}
+DOWN types: ['plan', 'reply']
+DOWN reply: Операция не прошла проверку прав. Если вы уверены, что хотите заблокировать карту, пожалуйста, свяжитесь с оператором.
+DOWN card_event: False card4417: active
+DOWN audit: ('tr_6bf39040f669', [{'who': 'u_4f2a', 'what': 'guardrail:input', 'outcome': 'guardrail_degraded', 'detail': None}, {'who': 'u_4f2a', 'what': 'block_card', 'outcome': 'denied', 'detail': 'pdp Prepare guard_not_ok'}, {'who': 'u_4f2a', 'what': 'guardrail:output', 'outcome': 'guardrail_degraded', 'detail': 'чтение продолжено'}])
+admin/up: 200 {"available":true}
+UP types: ['plan', 'card', 'reply'] card_event: True
+UP card4417 (до подтверждения): active
+UP audit: ('tr_a31a4036ee70', [])

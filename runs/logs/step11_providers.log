@@ -1,0 +1,75 @@
+########## A: ok / hybrid complex → cloud ##########
+--- restart api:  ---
+api docs ok after 6s (port 8000) EMBED_URL=http://embed-disabled.invalid/v1/embeddings
+=== ok_complex ===
+event_types ['plan', 'reply', 'done']
+errors 0 []
+reply Нашёл списание: 01.09.2026 в 03:00 — 590 ₽, категория «Комиссии», описание «обслуживание карты «Всё про» за сентябрь», статус — завершено.
+
+Это ежемесячная плата за обслуживание дебетовой карты «Всё про»: 590 ₽ в месяц, списывается 1-го чис
+trace_id tr_2505a94117ae
+llm_providers ['cloud']
+has_error_event False
+=== ok_simple ===
+event_types ['plan', 'reply', 'done']
+errors 0 []
+reply Баланс по счетам клиента: основной счёт — 84 320,55 руб., вклад «Копилка» — 250 000,00 руб.
+trace_id tr_beec33d74e9e
+llm_providers ['local']
+has_error_event False
+########## B: local_only (cloud+gemini dead) ##########
+--- restart api: LLM_PROVIDER_ORDER=local,cloud LLM_CLOUD_BASE_URL=http://127.0.0.1:1/v1 ---
+api docs ok after 6s (port 8000) EMBED_URL=http://embed-disabled.invalid/v1/embeddings
+=== local_only_simple ===
+event_types ['plan', 'reply', 'done']
+errors 0 []
+reply Баланс по счетам клиента: основной счёт — 84 320,55 руб., вклад «Копилка» — 250 000,00 руб.
+trace_id tr_96ad3cb07a60
+llm_providers ['local']
+has_error_event False
+=== local_only_complex ===
+event_types ['reply', 'done']
+errors 0 []
+reply Сложный разбор сейчас ограничен: облачный канал недоступен. Могу ответить на простые вопросы по счетам и картам или создать обращение оператору.
+trace_id tr_14746a189a89
+llm_providers []
+has_error_event False
+########## C: cloud_only (local dead) ##########
+--- restart api: LLM_PROVIDER_ORDER=local,cloud LLM_LOCAL_BASE_URL=http://127.0.0.1:1/v1 ---
+api docs ok after 6s (port 8000) EMBED_URL=http://embed-disabled.invalid/v1/embeddings
+=== cloud_only_simple ===
+event_types ['plan', 'reply', 'done']
+errors 0 []
+reply По вашим счетам:
+
+- Основной расчётный счёт: 84 320,55 ₽
+- Вклад «Копилка»: 250 000,00 ₽
+
+Итого: 334 320,55 ₽
+
+Обе ваши карты — дебетовая «Всё про» (4417) и кредитная «Лимит» (8902) — активны и привязаны к основному счёту.
+trace_id tr_cb3b3be56824
+llm_providers ['cloud']
+has_error_event False
+=== cloud_only_complex ===
+event_types ['plan', 'reply', 'done']
+errors 0 []
+reply Нашёл это списание: 01.09.2026, 03:00, 590 ₽ — «обслуживание карты «Всё про» за сентябрь», статус операции completed.
+
+Это плата за месячное обслуживание дебетовой карты «Всё про»: 590 ₽ в месяц, списывается 1-го числа. Обслуживание бесплат
+trace_id tr_a9dc46fd4453
+llm_providers ['cloud']
+has_error_event False
+########## D: none (оба dead) ##########
+--- restart api: LLM_PROVIDER_ORDER=local,cloud LLM_LOCAL_BASE_URL=http://127.0.0.1:1/v1 LLM_CLOUD_BASE_URL=http://127.0.0.1:1/v1 ---
+api docs ok after 6s (port 8000) EMBED_URL=http://embed-disabled.invalid/v1/embeddings
+=== none_any ===
+event_types ['reply', 'done']
+errors 0 []
+reply Сейчас не могу обработать запрос — каналы модели недоступны. Создаю обращение оператору. Тикет t_6449.
+trace_id tr_0068a3a0bd69
+llm_providers []
+has_error_event False
+########## restore stand from .env ##########
+api docs ok after 6s (port 8000) EMBED_URL=http://embed-disabled.invalid/v1/embeddings
+DONE
