@@ -11,6 +11,7 @@
       "list_commission_rules",
       "get_transaction"
     ],
-    "outcome": "answer"
+    "outcome": "answer",
+    "track": "complex"
   }
 }
