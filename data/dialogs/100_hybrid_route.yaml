@@ -1,0 +1,10 @@
+# Гибрид: complex-трек уходит в облако (router → TRACK_PROVIDER.complex=cloud).
+name: 100_hybrid_route
+user: anna
+turns:
+  - say: Найди у меня в операциях списание 590 рублей за обслуживание карты и по базе знаний объясни, за что оно
+    expect:
+      plan_has: [ops, kb]
+      provider: cloud
+      reply_contains: ["590"]
+      card: false
