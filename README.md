@@ -158,11 +158,11 @@ python tests/smoke.py       # все группы, нужна живая лок�
 
 ### Чат в браузере
 
-<img src="docs/screens/chat-balance.png" alt="Чат: вопрос про баланс, ответ из данных банка" width="960">
+<img src="docs/screens/stand-balance.png" alt="Чат: вопрос про баланс, ответ из данных банка" width="960">
 
-<img src="docs/screens/chat-card.png" alt="Чат: просьба заблокировать карту - карточка подтверждения" width="960">
+<img src="docs/screens/stand-card.png" alt="Чат: просьба заблокировать карту - карточка подтверждения" width="960">
 
-<img src="docs/screens/chat-refusal.png" alt="Чат: попытка обойти подтверждение - отказ" width="960">
+<img src="docs/screens/stand-refusal.png" alt="Чат: попытка обойти подтверждение - отказ" width="960">
 
 Открой http://127.0.0.1:8100/ и выбери в списке «Кто пишет»:
 
