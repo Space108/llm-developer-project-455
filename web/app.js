@@ -16,6 +16,23 @@ const esc = s => String(s ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;'
 const log = $('log');
 let sessionId = null;
 let busy = false;
+let typingEl = null;
+
+function showTyping() {
+  hideTyping();
+  typingEl = document.createElement('div');
+  typingEl.className = 'msg bot typing';
+  typingEl.innerHTML = 'пишет<span class="dots" aria-hidden="true"></span>';
+  typingEl.setAttribute('aria-live', 'polite');
+  log.appendChild(typingEl);
+  log.scrollTop = log.scrollHeight;
+}
+
+function hideTyping() {
+  if (!typingEl) return;
+  typingEl.remove();
+  typingEl = null;
+}
 
 function addMsg(cls, text, extra) {
   const div = document.createElement('div');
@@ -80,14 +97,18 @@ async function openSession() {
   $('session-sub').textContent = `${data.name} · ${data.role}`;
   $('text').disabled = false;
   $('send').disabled = false;
-  $('tools').innerHTML = `<b>Видимые инструменты (${(data.visible_tools || []).length})</b>` +
-    (data.visible_tools || []).map(t => `<div class="t">${esc(t)}</div>`).join('');
+  const tools = data.visible_tools || [];
+  $('tools').innerHTML = tools.length
+    ? `<b>Видимые инструменты (${tools.length})</b>` +
+      tools.map(t => `<div class="t">${esc(t)}</div>`).join('')
+    : '<span class="muted">нет видимых инструментов</span>';
   addMsg('sys', `сессия открыта для ${data.name} (${data.role})`);
 }
 
 async function send(text) {
   addMsg('user', text);
   busy = true; $('send').disabled = true;
+  showTyping();
   try {
     const r = await fetch(`${BACKEND}/api/chat`, {
       method: 'POST',
@@ -97,6 +118,7 @@ async function send(text) {
     if (!r.ok) {
       let detail = r.statusText;
       try { detail = (await r.json()).detail || detail; } catch (_) { /* тело не JSON */ }
+      hideTyping();
       addMsg('sys', `ошибка: ${detail}`);
       return;
     }
@@ -116,18 +138,20 @@ async function send(text) {
       }
     }
   } catch (e) {
+    hideTyping();
     addMsg('sys', `сеть: ${e}`);
   } finally {
+    hideTyping();
     busy = false; $('send').disabled = false;
   }
 }
 
 function handleEvent(ev) {
-  // клиент видит только ответ: план и id источников — внутренняя кухня (событие plan/sources остаётся в потоке для eval/оператора)
+  // клиент видит только ответ: план и id источников - внутренняя кухня (событие plan/sources остаётся в потоке для eval/оператора)
   if (ev.type === 'plan') return;
-  else if (ev.type === 'card') addCard(ev.pending_id, ev.card);
-  else if (ev.type === 'reply') addMsg('bot', ev.text);
-  else if (ev.type === 'error') addMsg('sys', `ошибка хода: ${ev.detail}`);
+  else if (ev.type === 'card') { hideTyping(); addCard(ev.pending_id, ev.card); }
+  else if (ev.type === 'reply') { hideTyping(); addMsg('bot', ev.text); }
+  else if (ev.type === 'error') { hideTyping(); addMsg('sys', `ошибка хода: ${ev.detail}`); }
 }
 
 $('form').onsubmit = e => {
