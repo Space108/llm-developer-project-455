@@ -39,7 +39,7 @@ def _cost_rub(provider: str, model: str, inp: int, out: int) -> float | None:
     """Стоимость токенов в ₽; None - тариф модели не задан в .env.
 
     Тариф LLM_CLOUD_PRICE_* относится только к LLM_CLOUD_MODEL: чужую облачную
-    модель (запасной Gemini Free Tier) этим тарифом не считаем.
+    модель (запасной Gemini Free Tier) этим тарифом не считаю.
     """
     name = (provider or "").lower()
     if name in ("local", "primary"):
@@ -130,7 +130,7 @@ def scenario_costs(local_run: str, cloud_run: str) -> str:
     """Стоимость каждого сценария батареи: токены × цена × вызовы по фактическим прогонам.
 
     local_run - прогон, где отвечала локаль, cloud_run - где облако. В metrics.json
-    токены даны суммой (in+out), поэтому облако считаем смесью 0.8·in + 0.2·out,
+    токены даны суммой (in+out), поэтому облако считаю смесью 0.8·in + 0.2·out,
     локаль - LLM_LOCAL_RUB_PER_1M. Фикс. железа здесь нет - только переменная часть.
     """
     local_per_1m = _price("LLM_LOCAL_RUB_PER_1M", 2.0)

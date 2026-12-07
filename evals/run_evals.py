@@ -392,7 +392,7 @@ async def main_async(args: argparse.Namespace) -> int:
         from core import db
 
         start_call_id = db.fetchone("select coalesce(max(id), 0) as m from llm_calls")["m"]
-    except Exception:  # noqa: BLE001 - без БД прогон идёт, served в манифест не пишем
+    except Exception:  # noqa: BLE001 - без БД прогон идёт, served в манифест не пишу
         start_call_id = None
     results = []
     async with rl.client() as c:

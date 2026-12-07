@@ -35,7 +35,7 @@ step "1. чистый клон + venv + make install"
 rm -rf "$D"
 git clone -q /mnt/d/llm-developer-project-455 "$D" && cd "$D" || exit 1
 git checkout -q master
-# поверх master кладём текущее рабочее дерево (проверяем ещё не закоммиченные правки), без runs/ и датасета
+# поверх master кладу текущее рабочее дерево (проверяю ещё не закоммиченные правки), без runs/ и датасета
 git -C /mnt/d/llm-developer-project-455 ls-files -z -- . ':!runs' ':!data/finetune' \
   | tar -C /mnt/d/llm-developer-project-455 --null -T - -cf - | tar -xf - -C "$D"
 mkdir -p "$LOGS"
@@ -61,7 +61,7 @@ LLM_LOCAL_STACK=ollama
 LLM_REASONING_EFFORT=none
 ROUTING_MODE=off
 EOF
-# python-dotenv не перезаписывает уже заданные переменные; в .env повторы - побеждает последний? проверим фактом:
+# python-dotenv не перезаписывает уже заданные переменные; в .env повторы - побеждает последний? проверю фактом:
 python -c "from core import config; print('ports', config.STAND_PORT, config.BACKEND_PORT, config.ACTIONS_PORT, config.PDP_PORT, config.GUARDRAIL_PORT, '| dsn', config.PG_DSN.rsplit('@',1)[1])"
 
 step "3. пустая БД: docker compose (отдельный проект) + make setup"

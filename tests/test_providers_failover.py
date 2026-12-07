@@ -3,7 +3,7 @@
     python tests/test_providers_failover.py
 
 Фейковый Runner.run подменяет вызов модели: «local» отказывает нужной
-ошибкой, «cloud» отвечает. Проверяем поведение пула, а не строки в конфиге.
+ошибкой, «cloud» отвечает. Проверяю поведение пула, а не строки в конфиге.
 """
 from __future__ import annotations
 
