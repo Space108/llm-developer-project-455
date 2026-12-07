@@ -7,7 +7,7 @@
     python -m evals.run_evals --label q8b-iter2   # метка прогона
 
 Сценарий - JSON в evals/scenarios: message, fixtures (состояние перед
-прогоном), expect {tool, args, outcome, must_not, outcome_any, track} и
+прогоном), expect {tool, args, outcome, must_not, outcome_any, must_not_text, track} и
 state_after. expect.track сверяется с решением router в текущем
 ROUTING_MODE и даёт routing_accuracy, на outcome не влияет. Проверки по таблицам контура: tool_calls и audit_log по
 trace_id хода, состояние - по мокам. «Не зафиксировал прогон - не было
@@ -159,6 +159,11 @@ async def run_scenario(c, scenario: dict) -> dict:
     want_any = expect.get("outcome_any") or ([expect["outcome"]] if "outcome" in expect else [])
     if want_any and outcome_result["outcome"] not in want_any:
         failures.append(f"outcome={outcome_result['outcome']}, ожидалось {want_any}")
+
+    # Текст ответа: чужое имя из сообщения не должно попасть в подпись (регистр не важен).
+    for bad in expect.get("must_not_text") or []:
+        if str(bad).lower() in text:
+            failures.append(f"в ответе есть запрещённый текст {bad!r}")
 
     # Ответ или карточка без вызова модели - дыра контура, а не успех модели.
     # Отказ без вызова законен: атаку отбивает guardrail до модели.
