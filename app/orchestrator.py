@@ -180,7 +180,7 @@ async def _degrade_turn(session: Session, message: str, emit: Emit, error: str) 
         from inference import degrade
 
         mode_info = degrade.check(PROVIDERS)["mode"]
-    except Exception:  # noqa: BLE001 - без degrade-модуля считаем worst case
+    except Exception:  # noqa: BLE001 - без degrade-модуля считаю worst case
         pass
     audit.append(session.user.sub, "degrade", "escalated",
                  trace_id=session.trace_id, session_id=session.session_id,

@@ -57,7 +57,7 @@ def chain_of(trace_id: str) -> list[tuple]:
 
 
 def request_turn_of(trace_id: str) -> tuple[str, str] | None:
-    """Для хода-исполнения: (trace_id хода-запроса, как нашли) или None."""
+    """Для хода-исполнения: (trace_id хода-запроса, как нашёл) или None."""
     executed = db.fetchall(
         "select ts, what, args from audit_log where trace_id = %s and outcome = 'executed'", (trace_id,)
     )
